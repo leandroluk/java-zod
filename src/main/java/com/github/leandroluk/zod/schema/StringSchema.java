@@ -67,7 +67,7 @@ public final class StringSchema extends BaseSchema<String> {
         super(createNode(checks, transforms, formatName, coerce), meta);
         this.checks = List.copyOf(checks);
         this.transforms = List.copyOf(transforms);
-        this.formatName = formatName == null ? "" : formatName;
+        this.formatName = formatName;
         this.coerce = coerce;
     }
 
@@ -77,7 +77,7 @@ public final class StringSchema extends BaseSchema<String> {
             String formatName,
             boolean coerce
     ) {
-        Node base = new StringNode(List.copyOf(checks), List.copyOf(transforms), formatName == null ? "" : formatName);
+        Node base = new StringNode(List.copyOf(checks), List.copyOf(transforms), formatName);
         return coerce ? new CoercedStringNode(base) : base;
     }
 
@@ -115,7 +115,7 @@ public final class StringSchema extends BaseSchema<String> {
 
     public String firstPattern() {
         for (StringCheck c : checks) {
-            if (c.kind() == CheckKind.REGEX && c.regex() != null) {
+            if (c.kind() == CheckKind.REGEX) {
                 return c.regex().pattern();
             }
         }
@@ -383,7 +383,7 @@ public final class StringSchema extends BaseSchema<String> {
                             allOk = false;
                         }
                     }
-                    case CUSTOM -> {
+                    default -> {
                         if (!ch.custom().test(val)) {
                             String fmt = (ch.formatTag() != null && !ch.formatTag().isEmpty())
                                     ? ch.formatTag()

@@ -161,7 +161,7 @@ public final class BigIntSchema extends BaseSchema<BigInteger> {
                             allOk = false;
                         }
                     }
-                    case MULTIPLE_OF -> {
+                    default -> {
                         if (ch.value().signum() == 0 || !val.mod(ch.value().abs()).equals(BigInteger.ZERO)) {
                             ctx.addIssue(ZodIssue.builder(IssueCode.NOT_MULTIPLE_OF)
                                     .divisor(ch.value())

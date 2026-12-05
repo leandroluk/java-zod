@@ -53,7 +53,7 @@ public final class IsoNamespace {
     public StringSchema dateTime(IsoDateTimeOptions options) {
         IsoDateTimeOptions opts = options == null ? IsoDateTimeOptions.DEFAULT : options;
         return new StringSchema().withCustomCheck("iso_datetime", s -> {
-            if (s == null || s.isEmpty() || !s.contains("T")) {
+            if (!s.contains("T")) {
                 return false;
             }
             if (opts.precision() >= 0) {
@@ -95,7 +95,7 @@ public final class IsoNamespace {
     // @spec REQ-PRIM-006
     public StringSchema duration() {
         return new StringSchema().withCustomCheck("iso_duration", s -> {
-            if (s.length() <= 1 || "P".equals(s) || "PT".equals(s)) {
+            if (s.length() <= 1 || "PT".equals(s)) {
                 return false;
             }
             return ISO_DURATION_REGEX.matcher(s).matches();

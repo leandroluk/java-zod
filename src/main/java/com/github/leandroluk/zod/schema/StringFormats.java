@@ -52,19 +52,19 @@ public final class StringFormats {
     // @spec REQ-PRIM-003
     public static StringSchema uuidv4() {
         return new StringSchema().withCustomCheck("uuid_v4", s ->
-                UUID_REGEX.matcher(s).matches() && s.length() == 36 && s.charAt(14) == '4');
+                UUID_REGEX.matcher(s).matches() && s.charAt(14) == '4');
     }
 
     // @spec REQ-PRIM-003
     public static StringSchema uuidv6() {
         return new StringSchema().withCustomCheck("uuid_v6", s ->
-                UUID_REGEX.matcher(s).matches() && s.length() == 36 && s.charAt(14) == '6');
+                UUID_REGEX.matcher(s).matches() && s.charAt(14) == '6');
     }
 
     // @spec REQ-PRIM-003
     public static StringSchema uuidv7() {
         return new StringSchema().withCustomCheck("uuid_v7", s ->
-                UUID_REGEX.matcher(s).matches() && s.length() == 36 && s.charAt(14) == '7');
+                UUID_REGEX.matcher(s).matches() && s.charAt(14) == '7');
     }
 
     // @spec REQ-PRIM-003
@@ -109,34 +109,24 @@ public final class StringFormats {
 
     // @spec REQ-PRIM-004
     public static StringSchema url() {
-        return new StringSchema().withCustomCheck("url", StringFormats::isValidUri);
+        return new StringSchema().withCustomCheck("url", s -> parseAbsoluteUri(s) != null);
     }
 
     // @spec REQ-PRIM-004
     public static StringSchema httpUrl() {
         return new StringSchema().withCustomCheck("http_url", s -> {
-            if (!isValidUri(s)) {
-                return false;
-            }
-            try {
-                String scheme = new URI(s).getScheme();
-                return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
-            } catch (URISyntaxException e) {
-                return false;
-            }
+            URI uri = parseAbsoluteUri(s);
+            return uri != null
+                    && ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()));
         });
     }
 
-    private static boolean isValidUri(String s) {
-        if (s == null || s.isEmpty()) {
-            return false;
-        }
+    private static URI parseAbsoluteUri(String s) {
         try {
             URI uri = new URI(s);
-            return uri.getScheme() != null && !uri.getScheme().isEmpty()
-                    && uri.getRawAuthority() != null && !uri.getRawAuthority().isEmpty();
+            return uri.getScheme() != null && uri.getRawAuthority() != null ? uri : null;
         } catch (URISyntaxException e) {
-            return false;
+            return null;
         }
     }
 
@@ -193,41 +183,36 @@ public final class StringFormats {
         });
     }
 
-    private static boolean parsePrefixLen(String s, int max) {
-        if (s.isEmpty() || s.length() > 3) {
-            return false;
-        }
+    private static boolean isAsciiDigits(String s) {
         for (int i = 0; i < s.length(); i++) {
-            if (!Character.isDigit(s.charAt(i))) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') {
                 return false;
             }
         }
-        int val = Integer.parseInt(s);
-        return val >= 0 && val <= max;
+        return true;
+    }
+
+    private static boolean parsePrefixLen(String s, int max) {
+        if (s.isEmpty() || s.length() > 3 || !isAsciiDigits(s)) {
+            return false;
+        }
+        return Integer.parseInt(s) <= max;
     }
 
     static boolean isValidIPv4(String s) {
-        if (s == null || s.isEmpty()) {
-            return false;
-        }
         String[] parts = s.split("\\.", -1);
         if (parts.length != 4) {
             return false;
         }
         for (String part : parts) {
-            if (part.isEmpty() || part.length() > 3) {
+            if (part.isEmpty() || part.length() > 3 || !isAsciiDigits(part)) {
                 return false;
             }
             if (part.length() > 1 && part.charAt(0) == '0') {
                 return false;
             }
-            for (int i = 0; i < part.length(); i++) {
-                if (!Character.isDigit(part.charAt(i))) {
-                    return false;
-                }
-            }
-            int val = Integer.parseInt(part);
-            if (val < 0 || val > 255) {
+            if (Integer.parseInt(part) > 255) {
                 return false;
             }
         }
@@ -235,17 +220,11 @@ public final class StringFormats {
     }
 
     static boolean isValidIPv6(String s) {
-        if (s == null || s.isEmpty() || isValidIPv4(s)) {
-            return false;
-        }
         int doubleColon = s.indexOf("::");
         if (doubleColon != s.lastIndexOf("::")) {
             return false;
         }
-        boolean hasDoubleColon = doubleColon >= 0;
-        String[] parts;
-        int groupCount = 0;
-        if (hasDoubleColon) {
+        if (doubleColon >= 0) {
             String left = s.substring(0, doubleColon);
             String right = s.substring(doubleColon + 2);
             String[] leftParts = left.isEmpty() ? new String[0] : left.split(":", -1);
@@ -253,15 +232,10 @@ public final class StringFormats {
             if (!validateIPv6Groups(leftParts, false) || !validateIPv6Groups(rightParts, true)) {
                 return false;
             }
-            groupCount = countIPv6Groups(leftParts) + countIPv6Groups(rightParts);
-            return groupCount < 8;
-        } else {
-            parts = s.split(":", -1);
-            if (!validateIPv6Groups(parts, true)) {
-                return false;
-            }
-            return countIPv6Groups(parts) == 8;
+            return countIPv6Groups(leftParts) + countIPv6Groups(rightParts) < 8;
         }
+        String[] parts = s.split(":", -1);
+        return validateIPv6Groups(parts, true) && countIPv6Groups(parts) == 8;
     }
 
     private static boolean validateIPv6Groups(String[] groups, boolean allowTrailingIPv4) {
@@ -371,10 +345,7 @@ public final class StringFormats {
                 int cp = s.codePointAt(i);
                 i += Character.charCount(cp);
                 if (Character.getType(cp) == Character.OTHER_SYMBOL
-                        || (cp >= 0x1F600 && cp <= 0x1F64F)
-                        || (cp >= 0x1F300 && cp <= 0x1F5FF)
-                        || (cp >= 0x1F680 && cp <= 0x1F6FF)
-                        || (cp >= 0x1F900 && cp <= 0x1F9FF)) {
+                        || (cp >= 0x1F300 && cp <= 0x1F6FF)) {
                     return true;
                 }
             }
