@@ -35,7 +35,7 @@
 - ⚡ **Zero-Reflect Runtime**: `Z.struct` resolves method references (`SerializedLambda`) and binds the canonical constructor or setters (`MethodHandle`) exactly once, at schema construction; parsing never touches `java.lang.reflect`.
 - 🚀 **High-Throughput Single-Pass Streaming**: `parseJson` and `decode` read the input token by token and feed struct fields directly, with no intermediate `Map`; integers a `double` cannot hold exactly (`int64`, `bigInt`) keep full precision through `JsonNumber`.
 - 🧩 **Zero-Allocation Inline Path Stack**: `ParseContext` keeps shallow paths in pre-allocated inline arrays, creating `PathSegment` objects only when an issue is reported.
-- 🌍 **Built-in i18n Error Catalog**: Full 11-variant Zod v4 issue taxonomy with pre-translated messages in English (`en`), Brazilian Portuguese (`pt-BR`), and Spanish (`es`), with `Accept-Language` negotiation and virtual-thread-safe `ScopedValue` scoping via `Z.withLocale`.
+- 🌍 **Built-in i18n Error Catalog**: Full 11-variant Zod v4 issue taxonomy with pre-translated messages in English (`en`), Brazilian Portuguese (`pt-BR`), and Spanish (`es`), with `Accept-Language` negotiation and per-call, thread-scoped locale via `Z.withLocale` (safe on virtual threads; use `ParseOptions.locale(...)` to carry a locale across threads).
 - 🔀 **Bidirectional Codecs**: `Z.codec(in, out, decode, encode)` and presets (`Z.stringBool()`, `Z.codecs()`) for reverse encoding and deserialization pipelines.
 - 📐 **Universal Schema Exporters**: Generate JSON Schema (Draft 2020-12, Draft-07, Draft-04), OpenAPI 3.0/3.1, and GraphQL SDL with inverted nullability (`!`).
 - 🔄 **Reverse JSON Schema Importer**: `Z.fromJsonSchema(json)` builds dynamic runtime validation schemas from external schema specs.
@@ -108,7 +108,7 @@ static User parseUser(String rawJson) {
 
 ```java
 static void handleRequest(Object payload, String acceptLanguage) {
-    // Scope the negotiated language to this call (ScopedValue under the hood)
+    // Scope the negotiated language to this call (thread-scoped, applies to the current thread only)
     Z.withLocale(acceptLanguage, () -> {
         ParseResult<Map<String, Object>> result = userSchema.safeParse(payload);
         if (result.isFailure()) {
