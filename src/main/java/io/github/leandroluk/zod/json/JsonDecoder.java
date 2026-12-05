@@ -521,10 +521,30 @@ public final class JsonDecoder {
         }
 
         double value = Double.parseDouble(text);
-        if (Double.isInfinite(value)) {
+        if (Double.isInfinite(value) || (text.length() > 15 && significantDigits(text) > 15)) {
             return new JsonNumber(text);
         }
         return value;
+    }
+
+    /** Counts mantissa digits excluding leading zeros; more than 15 may not survive a double round-trip. */
+    private static int significantDigits(String text) {
+        int count = 0;
+        boolean leading = true;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == 'e' || c == 'E') {
+                break;
+            }
+            if (c >= '0' && c <= '9') {
+                if (leading && c == '0') {
+                    continue;
+                }
+                leading = false;
+                count++;
+            }
+        }
+        return count;
     }
 
     private void readDigits() throws IOException {

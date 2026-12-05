@@ -653,8 +653,8 @@ class CovExporterJsonSchemaImporterTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> out = (Map<String, Object>) r.getOrThrow();
         assertEquals("hi", out.get("a"));
-        assertEquals(3.0, out.get("n"));
-        assertEquals(map("k", List.of(1.0, 2.0)), out.get("obj"));
+        assertEquals(3, out.get("n"));
+        assertEquals(map("k", List.of(1, 2)), out.get("obj"));
 
         Schema<?> meta = imp("""
                 {"type":"string","title":"T","description":"D","deprecated":true,"readOnly":true,"examples":["a",1,2.5]}
@@ -663,7 +663,7 @@ class CovExporterJsonSchemaImporterTest {
         assertEquals("D", meta.getMeta().description());
         assertTrue(meta.getMeta().deprecated());
         assertTrue(meta.getMeta().readOnly());
-        assertEquals(List.of("a", 1.0, 2.5), meta.getMeta().examples());
+        assertEquals(List.of("a", 1, 2.5), meta.getMeta().examples());
 
         Schema<?> onlyTitle = imp("{\"type\":\"string\",\"title\":\"T\"}");
         assertEquals("T", onlyTitle.getMeta().title());

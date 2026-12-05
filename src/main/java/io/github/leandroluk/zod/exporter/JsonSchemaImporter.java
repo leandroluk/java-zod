@@ -539,7 +539,10 @@ public final class JsonSchemaImporter {
         private static Schema<?> applyMetaAndDefault(Schema<?> schema, Map<String, Object> doc) {
             Schema<?> cur = schema;
             if (doc.containsKey("default")) {
-                Object defVal = normalizeJsonValue(doc.get("default"));
+                Object rawDef = doc.get("default");
+                Object defVal = rawDef instanceof Double && "number".equals(doc.get("type"))
+                        ? rawDef
+                        : normalizeAnnotationValue(rawDef);
                 Schema<Object> typed = (Schema<Object>) cur;
                 cur = typed.defaultValue(defVal);
             }
@@ -548,7 +551,7 @@ public final class JsonSchemaImporter {
             boolean deprecated = Boolean.TRUE.equals(doc.get("deprecated"));
             boolean readOnly = Boolean.TRUE.equals(doc.get("readOnly"));
             Object[] examples = doc.get("examples") instanceof List<?> ex
-                    ? ex.stream().map(JsonSchemaImporter::normalizeJsonValue).toArray()
+                    ? ex.stream().map(JsonSchemaImporter::normalizeAnnotationValue).toArray()
                     : null;
             if (title != null || description != null || deprecated || readOnly || examples != null) {
                 cur = cur.meta(b -> {
@@ -582,6 +585,10 @@ public final class JsonSchemaImporter {
     }
 
     private static Object normalizeJsonValue(Object raw) {
+        return normalizeJsonValue(raw, false);
+    }
+
+    private static Object normalizeJsonValue(Object raw, boolean integral) {
         if (raw instanceof JsonNumber jn) {
             String text = jn.raw();
             if (text.indexOf('.') < 0 && text.indexOf('e') < 0 && text.indexOf('E') < 0) {
@@ -589,21 +596,30 @@ public final class JsonSchemaImporter {
             }
             return jn.bigDecimalValue();
         }
+        if (integral && raw instanceof Double d && d == Math.rint(d) && Math.abs(d) <= 9.007199254740991E15) {
+            long l = d.longValue();
+            return l == (int) l ? (Object) (int) l : (Object) l;
+        }
         if (raw instanceof List<?> list) {
             List<Object> out = new ArrayList<>(list.size());
             for (Object item : list) {
-                out.add(normalizeJsonValue(item));
+                out.add(normalizeJsonValue(item, integral));
             }
             return out;
         }
         if (raw instanceof Map<?, ?> map) {
             Map<String, Object> out = new LinkedHashMap<>();
             for (Map.Entry<?, ?> e : map.entrySet()) {
-                out.put(String.valueOf(e.getKey()), normalizeJsonValue(e.getValue()));
+                out.put(String.valueOf(e.getKey()), normalizeJsonValue(e.getValue(), integral));
             }
             return out;
         }
         return raw;
+    }
+
+    /** Normalizes default/examples: integer-valued numbers become Integer/Long instead of Double. */
+    private static Object normalizeAnnotationValue(Object raw) {
+        return normalizeJsonValue(raw, true);
     }
 
     private static Map<String, Object> asStringMap(Map<?, ?> raw) {
