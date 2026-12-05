@@ -197,7 +197,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             RecordComponent rc = components[idx];
             Class<?> componentType = rc.getType();
             NodeKind nk = InternalSchemaAccess.nodeOf(schema).kind();
-            if (componentType.isPrimitive() && adapter == ValueAdapter.DIRECT
+            if (componentType.isPrimitive()
                     && (nk == NodeKind.OPTIONAL || nk == NodeKind.NULLABLE || nk == NodeKind.NULLISH)) {
                 throw new IllegalArgumentException(
                         "Primitive record component \"" + componentName + "\" (" + componentType.getName()
@@ -332,10 +332,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
         if (type == double.class) {
             return 0.0d;
         }
-        if (type == char.class) {
-            return '\0';
-        }
-        return null;
+        return '\0'; // char: the only remaining primitive a record component can have
     }
 
     // @spec REQ-OBJ-006
@@ -696,7 +693,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             if (!allOk && ctx.shouldAbort()) {
                 return ParseContext.FAILED;
             }
-            if (mode == UnknownKeysMode.STRICT && unrecognizedRef[0] != null && !unrecognizedRef[0].isEmpty()) {
+            if (mode == UnknownKeysMode.STRICT && unrecognizedRef[0] != null) {
                 Collections.sort(unrecognizedRef[0]);
                 ctx.addIssue(ZodIssue.builder(IssueCode.UNRECOGNIZED_KEYS).keys(unrecognizedRef[0]));
                 allOk = false;
@@ -930,7 +927,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             if (!allOk && ctx.shouldAbort()) {
                 return ParseContext.FAILED;
             }
-            if (mode == UnknownKeysMode.STRICT && unrecognizedRef[0] != null && !unrecognizedRef[0].isEmpty()) {
+            if (mode == UnknownKeysMode.STRICT && unrecognizedRef[0] != null) {
                 Collections.sort(unrecognizedRef[0]);
                 ctx.addIssue(ZodIssue.builder(IssueCode.UNRECOGNIZED_KEYS).keys(unrecognizedRef[0]));
                 allOk = false;
