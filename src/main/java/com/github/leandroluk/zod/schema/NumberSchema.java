@@ -308,8 +308,7 @@ public final class NumberSchema<T extends Number> extends BaseSchema<T> {
 
             Number val = conv.value();
             if (!numberKind.isInteger()) {
-                double d = val.doubleValue();
-                if (Double.isNaN(d) || Double.isInfinite(d)) {
+                if (Double.isInfinite(val.doubleValue())) {
                     ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
                             .expected("number")
                             .input(input));
@@ -362,7 +361,7 @@ public final class NumberSchema<T extends Number> extends BaseSchema<T> {
                             allOk = false;
                         }
                     }
-                    case MULTIPLE_OF -> {
+                    default -> {
                         if (!isMultipleOf(numberKind, val, ch.value())) {
                             ctx.addIssue(ZodIssue.builder(IssueCode.NOT_MULTIPLE_OF)
                                     .divisor(ch.value())
@@ -458,7 +457,7 @@ public final class NumberSchema<T extends Number> extends BaseSchema<T> {
     private static ConvResult convertBigDecimal(NumberKind kind, BigDecimal bd) {
         if (!kind.isInteger()) {
             double d = bd.doubleValue();
-            if (Double.isNaN(d) || Double.isInfinite(d)) {
+            if (Double.isInfinite(d)) {
                 return new ConvResult(ConvStatus.INVALID, null);
             }
             return kind == NumberKind.FLOAT
@@ -566,11 +565,7 @@ public final class NumberSchema<T extends Number> extends BaseSchema<T> {
         @Override
         public Object parse(ParseContext ctx, Object input) {
             if (input instanceof String s) {
-                try {
-                    return inner.parse(ctx, new JsonNumber(s.trim()));
-                } catch (NumberFormatException ignored) {
-                    // Fall through
-                }
+                return inner.parse(ctx, new JsonNumber(s.trim()));
             }
             return inner.parse(ctx, input);
         }
