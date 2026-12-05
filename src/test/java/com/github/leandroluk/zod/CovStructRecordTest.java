@@ -156,10 +156,17 @@ class CovStructRecordTest {
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void inaccessibleCanonicalConstructorShouldFailToBind() throws Exception {
-        Class<?> hidden = Class.forName("java.security.SecureClassLoader$CodeSourceKey");
-        assertTrue(hidden.isRecord());
+        // Needs a non-public record in a closed JDK module; skipped if this JDK does not ship one.
+        Class<?> hidden;
+        try {
+            hidden = Class.forName("java.security.SecureClassLoader$CodeSourceKey");
+        } catch (ClassNotFoundException e) {
+            hidden = null;
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(hidden != null && hidden.isRecord());
+        final Class<?> target = hidden;
         IllegalStateException e = assertThrows(IllegalStateException.class,
-                () -> StructSchema.forRecord((Class) hidden, b -> {}));
+                () -> StructSchema.forRecord((Class) target, b -> {}));
         assertTrue(e.getMessage().contains("Failed to bind canonical constructor"));
     }
 
