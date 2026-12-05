@@ -192,11 +192,7 @@ public final class JsonSchemaImporter {
             if (doc.get("oneOf") instanceof List<?> oneOfList) {
                 return buildUnion(oneOfList, true, path);
             }
-            if (doc.containsKey("not")
-                    && !doc.containsKey("type")
-                    && !doc.containsKey("properties")
-                    && !doc.containsKey("items")
-                    && !doc.containsKey("prefixItems")) {
+            if (isStandaloneNot(doc)) {
                 Object notRaw = doc.get("not");
                 if (notRaw instanceof Map<?, ?> notMap && notMap.isEmpty()) {
                     return Z.never();
@@ -260,6 +256,28 @@ public final class JsonSchemaImporter {
                 return buildNumber(doc, false);
             }
             return Z.any();
+        }
+
+        /** True when {@code not} is the schema's only applicator, so buildBaseSchema already applies it. */
+        private static boolean isStandaloneNot(Map<String, Object> doc) {
+            return doc.containsKey("not")
+                    && !doc.containsKey("const")
+                    && !(doc.get("enum") instanceof List<?>)
+                    && !(doc.get("allOf") instanceof List<?>)
+                    && !(doc.get("anyOf") instanceof List<?>)
+                    && !(doc.get("oneOf") instanceof List<?>)
+                    && !doc.containsKey("type")
+                    && !doc.containsKey("properties")
+                    && !doc.containsKey("items")
+                    && !doc.containsKey("prefixItems");
+        }
+
+        private static Schema<?> applyRequiredKeys(Schema<?> schema, Set<String> keys) {
+            if (keys.isEmpty()) {
+                return schema;
+            }
+            return schema.refine(v -> ((Map<?, ?>) v).keySet().containsAll(keys),
+                    Z.refineMessage("Missing required property"));
         }
 
         private Schema<?> buildTypedSchema(String typeName, Map<String, Object> doc, String path) {
@@ -425,26 +443,24 @@ public final class JsonSchemaImporter {
                         ? (Schema<String>) importNode(propNames, path + ".#key")
                         : Z.string();
                 Schema<?> rec = Z.record(keySchema, valSchema);
-                return applyObjectSizeBounds(rec, doc);
+                return applyObjectSizeBounds(applyRequiredKeys(rec, requiredNames(doc)), doc);
             }
 
             Map<String, Object> props = hasProperties && doc.get("properties") instanceof Map<?, ?> m
                     ? asStringMap(m)
                     : Map.of();
-            Set<String> required = new LinkedHashSet<>();
-            if (doc.get("required") instanceof List<?> reqList) {
-                for (Object r : reqList) {
-                    if (r instanceof String s) {
-                        required.add(s);
-                    }
-                }
-            }
+            Set<String> required = requiredNames(doc);
+            Set<String> undeclaredRequired = new LinkedHashSet<>(required);
+            undeclaredRequired.removeAll(props.keySet());
 
             ObjectSchema obj = Z.object(b -> {
                 for (Map.Entry<String, Object> entry : props.entrySet()) {
                     String name = entry.getKey();
                     Schema<?> fieldSchema = importNode(entry.getValue(), path + "." + name);
-                    if (!required.contains(name)) {
+                    boolean hasDefault = entry.getValue() instanceof Map<?, ?> pm && pm.containsKey("default");
+                    // A defaulted property already tolerates absence; wrapping it in optional() would
+                    // short-circuit the default when the key is missing.
+                    if (!required.contains(name) && !hasDefault) {
                         fieldSchema = fieldSchema.optional();
                     }
                     b.field(name, fieldSchema);
@@ -461,7 +477,19 @@ public final class JsonSchemaImporter {
                 // Omitted additionalProperties defaults to allowing extra properties in JSON Schema
                 obj = obj.loose();
             }
-            return applyObjectSizeBounds(obj, doc);
+            return applyObjectSizeBounds(applyRequiredKeys(obj, undeclaredRequired), doc);
+        }
+
+        private static Set<String> requiredNames(Map<String, Object> doc) {
+            Set<String> required = new LinkedHashSet<>();
+            if (doc.get("required") instanceof List<?> reqList) {
+                for (Object r : reqList) {
+                    if (r instanceof String s) {
+                        required.add(s);
+                    }
+                }
+            }
+            return required;
         }
 
         private static Schema<?> applyObjectSizeBounds(Schema<?> schema, Map<String, Object> doc) {
@@ -512,7 +540,7 @@ public final class JsonSchemaImporter {
 
         private Schema<?> applyConditionals(Schema<?> base, Map<String, Object> doc, String path) {
             Schema<?> cur = base;
-            if (doc.containsKey("not")) {
+            if (doc.containsKey("not") && !isStandaloneNot(doc)) {
                 Schema<?> forbidden = importNode(doc.get("not"), path + ".not");
                 cur = cur.refine(v -> !forbidden.safeParse(v).isSuccess(),
                         Z.refineMessage("Value matched forbidden \"not\" schema"));

@@ -374,11 +374,11 @@ public final class JsonSchemaExporter {
                     res.put("allOf", List.of(left, right));
                 }
                 case OPTIONAL, PREFAULT, CATCH, CUSTOM -> {
-                    return new BuildResult(generateNode(((UnwrappingNode) n).unwrap(), meta, path), true);
+                    return new BuildResult(generateNode(((UnwrappingNode) n).unwrap(), carryId(meta, n), path), true);
                 }
                 case READONLY -> {
                     return new BuildResult(
-                            generateNode(((UnwrappingNode) n).unwrap(), meta.withReadOnly(true), path), true);
+                            generateNode(((UnwrappingNode) n).unwrap(), carryId(meta.withReadOnly(true), n), path), true);
                 }
                 case NULLABLE, NULLISH -> {
                     if (schema instanceof NullSchema) {
@@ -392,7 +392,7 @@ public final class JsonSchemaExporter {
                             res.put("type", "null");
                         }
                     } else {
-                        Map<String, Object> inner = generateNode(((UnwrappingNode) n).unwrap(), meta, path);
+                        Map<String, Object> inner = generateNode(((UnwrappingNode) n).unwrap(), carryId(meta, n), path);
                         if (opts.target() == JsonSchemaTarget.OPENAPI_3_0) {
                             return new BuildResult(annotate(inner, Map.of("nullable", true)), true);
                         }
@@ -408,7 +408,7 @@ public final class JsonSchemaExporter {
                 }
                 case DEFAULT -> {
                     DefaultSchema<?> ds = (DefaultSchema<?>) schema;
-                    Map<String, Object> inner = generateNode(((UnwrappingNode) n).unwrap(), meta, path);
+                    Map<String, Object> inner = generateNode(((UnwrappingNode) n).unwrap(), carryId(meta, n), path);
                     if (ds.isDynamic()) {
                         return new BuildResult(inner, true);
                     }
@@ -572,6 +572,26 @@ public final class JsonSchemaExporter {
                 n = en.inner();
             }
             return n;
+        }
+
+        /** Keeps the wrapped schema's own id when the wrapper has none (so wrapping never drops the id). */
+        private static Meta carryId(Meta wrapperMeta, Node wrapper) {
+            String innerId = ((UnwrappingNode) wrapper).unwrap().getMeta().id();
+            if (!wrapperMeta.id().isEmpty() || innerId.isEmpty()) {
+                return wrapperMeta;
+            }
+            return new Meta(
+                    innerId,
+                    wrapperMeta.title(),
+                    wrapperMeta.description(),
+                    wrapperMeta.examples(),
+                    wrapperMeta.deprecated(),
+                    wrapperMeta.readOnly(),
+                    wrapperMeta.custom(),
+                    wrapperMeta.errorOverride(),
+                    wrapperMeta.lineage(),
+                    wrapperMeta.defaultId()
+            );
         }
 
         private static Meta mergeMeta(Meta base, Meta ext) {
