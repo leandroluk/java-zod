@@ -45,14 +45,30 @@ public record UserDto(
         Nullable<String> deletedAt
 ) {}
 
-StructSchema<UserDto> schema = Z.struct(UserDto.class, s -> s
-        .field("user_id", UserDto::id, Z.uuid())            // custom JSON key override
-        .field(UserDto::email, Z.email())
-        .fieldOptional(UserDto::nickname, Z.string().min(2))
-        .fieldOption(UserDto::referralCode, Z.string())
-        .fieldNullable(UserDto::deletedAt, Z.string())
-).strict();
+StructSchema<UserDto> schema = Z.struct(UserDto.class, s -> {
+    s.field(UserDto::id, Z.uuid()).key("user_id");           // JSON key override
+    s.field(UserDto::email, Z.email());
+    s.fieldOptional(UserDto::nickname, Z.string().min(2));
+    s.fieldOption(UserDto::referralCode, Z.string()).key("referral_code");
+    s.fieldNullable(UserDto::deletedAt, Z.string());
+}).strict();
 ```
+
+### Renaming JSON keys with `.key(...)`
+
+Every record field registration (`field`, `fieldOptional`, `fieldOption`, `fieldNullable`) returns a field handle whose `.key("wire_name")` sets the JSON key. The wire key is used everywhere: `parse` / `parseJson`, `strict()` unknown-key detection (the original component name is **no longer accepted**), issue paths, `pick` / `omit` / `keyof`, and the JSON Schema / OpenAPI / GraphQL exporters.
+
+`.key()` fails fast with `IllegalArgumentException` when the name is null/blank, when it is called twice on the same field, or when two fields end up with the same JSON key (including a clash with another field's default component name).
+
+The classic chained style still works, because the handle forwards the builder's `field*` methods:
+
+```java
+Z.struct(UserDto.class, s -> s
+        .field(UserDto::id, Z.uuid())
+        .field(UserDto::email, Z.email()));
+```
+
+The older overload with an explicit key (`s.field("user_id", UserDto::id, Z.uuid())`) keeps working, but `.key()` is the preferred way. Precedence: explicit string argument > `.key()` > component name. Combining an explicit string key with a different `.key(...)` value is rejected.
 
 > [!IMPORTANT]
 > Always pass direct method references (`UserDto::email`), never inline lambdas (`u -> u.email()`). Synthetic lambdas are rejected eagerly at schema creation time (`IllegalArgumentException`).

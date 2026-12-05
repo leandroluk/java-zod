@@ -86,12 +86,134 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             BiConsumer<T, Object> setter
     ) {}
 
+    private static final class FieldEntry {
+        private String jsonKey;
+        private final boolean explicitKey;
+        private final int componentIndex;
+        private final Class<?> componentType;
+        private final AnySchema schema;
+        private final ValueAdapter adapter;
+        private boolean renamed;
+
+        private FieldEntry(
+                String jsonKey,
+                boolean explicitKey,
+                int componentIndex,
+                Class<?> componentType,
+                AnySchema schema,
+                ValueAdapter adapter
+        ) {
+            this.jsonKey = jsonKey;
+            this.explicitKey = explicitKey;
+            this.componentIndex = componentIndex;
+            this.componentType = componentType;
+            this.schema = schema;
+            this.adapter = adapter;
+        }
+    }
+
+    /**
+     * Handle returned by every field registration of a record struct. It allows renaming the
+     * JSON (wire) key with {@link #key(String)} and also forwards the builder's registration methods, so the
+     * classic fluent style {@code s.field(a, x).field(b, y)} keeps working.
+     * Key precedence: explicit string key argument, then {@link #key(String)}, then the component name.
+     *
+     * @param <T> record type
+     */
+    public static final class FieldHandle<T> {
+        private final RecordBuilder<T> builder;
+        private final FieldEntry entry;
+
+        private FieldHandle(RecordBuilder<T> builder, FieldEntry entry) {
+            this.builder = builder;
+            this.entry = entry;
+        }
+
+        /**
+         * Renames the JSON key of this field.
+         *
+         * @param wireName the key used on the wire (parsing, errors, exporters)
+         * @return this handle
+         * @throws IllegalArgumentException if the name is null/blank, the field was already renamed, or an
+         *                                  explicit string key different from {@code wireName} was given
+         */
+        public FieldHandle<T> key(String wireName) {
+            if (wireName == null || wireName.isBlank()) {
+                throw new IllegalArgumentException("Key passed to .key() must not be null or blank");
+            }
+            if (entry.renamed) {
+                throw new IllegalArgumentException(
+                        "Field \"" + entry.jsonKey + "\" already renamed; .key() can only be called once per field"
+                );
+            }
+            if (entry.explicitKey && !entry.jsonKey.equals(wireName)) {
+                throw new IllegalArgumentException(
+                        "Conflicting JSON keys: explicit key \"" + entry.jsonKey + "\" and .key(\"" + wireName + "\")"
+                );
+            }
+            entry.jsonKey = wireName;
+            entry.renamed = true;
+            return this;
+        }
+
+        public <F> FieldHandle<T> field(SerializableAccessor<T, F> accessor, Schema<F> schema) {
+            return builder.field(accessor, schema);
+        }
+
+        public <F> FieldHandle<T> field(String jsonKey, SerializableAccessor<T, F> accessor, Schema<F> schema) {
+            return builder.field(jsonKey, accessor, schema);
+        }
+
+        public <F> FieldHandle<T> fieldOptional(SerializableAccessor<T, Optional<F>> accessor, Schema<F> schema) {
+            return builder.fieldOptional(accessor, schema);
+        }
+
+        public <F> FieldHandle<T> fieldOptional(
+                String jsonKey,
+                SerializableAccessor<T, Optional<F>> accessor,
+                Schema<F> schema
+        ) {
+            return builder.fieldOptional(jsonKey, accessor, schema);
+        }
+
+        public <F> FieldHandle<T> fieldOption(SerializableAccessor<T, Option<F>> accessor, Schema<F> schema) {
+            return builder.fieldOption(accessor, schema);
+        }
+
+        public <F> FieldHandle<T> fieldOption(
+                String jsonKey,
+                SerializableAccessor<T, Option<F>> accessor,
+                Schema<F> schema
+        ) {
+            return builder.fieldOption(jsonKey, accessor, schema);
+        }
+
+        public <F> FieldHandle<T> fieldNullable(SerializableAccessor<T, Nullable<F>> accessor, Schema<F> schema) {
+            return builder.fieldNullable(accessor, schema);
+        }
+
+        public <F> FieldHandle<T> fieldNullable(
+                String jsonKey,
+                SerializableAccessor<T, Nullable<F>> accessor,
+                Schema<F> schema
+        ) {
+            return builder.fieldNullable(jsonKey, accessor, schema);
+        }
+
+        public FieldHandle<T> field(String name, AnySchema schema) {
+            return builder.field(name, schema);
+        }
+
+        public FieldHandle<T> field(String jsonKey, String componentName, AnySchema schema) {
+            return builder.field(jsonKey, componentName, schema);
+        }
+    }
+
     public static final class RecordBuilder<T> {
         private final Class<T> recordClass;
         private final RecordComponent[] components;
         private final Map<String, Integer> componentIndexByName = new LinkedHashMap<>();
-        private final List<RecordFieldBinding> bindings = new ArrayList<>();
-        private final Set<String> seenJsonKeys = new LinkedHashSet<>();
+        private final List<FieldEntry> entries = new ArrayList<>();
         private final Set<Integer> seenComponents = new LinkedHashSet<>();
 
         private RecordBuilder(Class<T> recordClass) {
@@ -102,77 +224,78 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             }
         }
 
-        public <F> RecordBuilder<T> field(SerializableAccessor<T, F> accessor, Schema<F> schema) {
+        public <F> FieldHandle<T> field(SerializableAccessor<T, F> accessor, Schema<F> schema) {
             String componentName = SerializableAccessor.extractMethodName(recordClass, accessor);
-            return register(componentName, componentName, schema, ValueAdapter.DIRECT);
+            return register(componentName, false, componentName, schema, ValueAdapter.DIRECT);
         }
 
-        public <F> RecordBuilder<T> field(String jsonKey, SerializableAccessor<T, F> accessor, Schema<F> schema) {
+        public <F> FieldHandle<T> field(String jsonKey, SerializableAccessor<T, F> accessor, Schema<F> schema) {
             String componentName = SerializableAccessor.extractMethodName(recordClass, accessor);
-            return register(jsonKey, componentName, schema, ValueAdapter.DIRECT);
+            return register(jsonKey, true, componentName, schema, ValueAdapter.DIRECT);
         }
 
-        public <F> RecordBuilder<T> fieldOptional(
+        public <F> FieldHandle<T> fieldOptional(
                 SerializableAccessor<T, Optional<F>> accessor,
                 Schema<F> schema
         ) {
             String componentName = SerializableAccessor.extractMethodName(recordClass, accessor);
-            return register(componentName, componentName, schema, ValueAdapter.JAVA_OPTIONAL);
+            return register(componentName, false, componentName, schema, ValueAdapter.JAVA_OPTIONAL);
         }
 
-        public <F> RecordBuilder<T> fieldOptional(
+        public <F> FieldHandle<T> fieldOptional(
                 String jsonKey,
                 SerializableAccessor<T, Optional<F>> accessor,
                 Schema<F> schema
         ) {
             String componentName = SerializableAccessor.extractMethodName(recordClass, accessor);
-            return register(jsonKey, componentName, schema, ValueAdapter.JAVA_OPTIONAL);
+            return register(jsonKey, true, componentName, schema, ValueAdapter.JAVA_OPTIONAL);
         }
 
-        public <F> RecordBuilder<T> fieldOption(
+        public <F> FieldHandle<T> fieldOption(
                 SerializableAccessor<T, Option<F>> accessor,
                 Schema<F> schema
         ) {
             String componentName = SerializableAccessor.extractMethodName(recordClass, accessor);
-            return register(componentName, componentName, schema, ValueAdapter.ZOD_OPTION);
+            return register(componentName, false, componentName, schema, ValueAdapter.ZOD_OPTION);
         }
 
-        public <F> RecordBuilder<T> fieldOption(
+        public <F> FieldHandle<T> fieldOption(
                 String jsonKey,
                 SerializableAccessor<T, Option<F>> accessor,
                 Schema<F> schema
         ) {
             String componentName = SerializableAccessor.extractMethodName(recordClass, accessor);
-            return register(jsonKey, componentName, schema, ValueAdapter.ZOD_OPTION);
+            return register(jsonKey, true, componentName, schema, ValueAdapter.ZOD_OPTION);
         }
 
-        public <F> RecordBuilder<T> fieldNullable(
+        public <F> FieldHandle<T> fieldNullable(
                 SerializableAccessor<T, Nullable<F>> accessor,
                 Schema<F> schema
         ) {
             String componentName = SerializableAccessor.extractMethodName(recordClass, accessor);
-            return register(componentName, componentName, schema, ValueAdapter.ZOD_NULLABLE);
+            return register(componentName, false, componentName, schema, ValueAdapter.ZOD_NULLABLE);
         }
 
-        public <F> RecordBuilder<T> fieldNullable(
+        public <F> FieldHandle<T> fieldNullable(
                 String jsonKey,
                 SerializableAccessor<T, Nullable<F>> accessor,
                 Schema<F> schema
         ) {
             String componentName = SerializableAccessor.extractMethodName(recordClass, accessor);
-            return register(jsonKey, componentName, schema, ValueAdapter.ZOD_NULLABLE);
+            return register(jsonKey, true, componentName, schema, ValueAdapter.ZOD_NULLABLE);
         }
 
-        public RecordBuilder<T> field(String name, AnySchema schema) {
-            return register(name, name, schema, ValueAdapter.DIRECT);
+        public FieldHandle<T> field(String name, AnySchema schema) {
+            return register(name, false, name, schema, ValueAdapter.DIRECT);
         }
 
-        public RecordBuilder<T> field(String jsonKey, String componentName, AnySchema schema) {
-            return register(jsonKey, componentName, schema, ValueAdapter.DIRECT);
+        public FieldHandle<T> field(String jsonKey, String componentName, AnySchema schema) {
+            return register(jsonKey, true, componentName, schema, ValueAdapter.DIRECT);
         }
 
-        private RecordBuilder<T> register(
+        private FieldHandle<T> register(
                 String jsonKey,
+                boolean explicitKey,
                 String componentName,
                 AnySchema schema,
                 ValueAdapter adapter
@@ -186,9 +309,6 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
                 throw new IllegalArgumentException(
                         "No record component named \"" + componentName + "\" on " + recordClass.getName()
                 );
-            }
-            if (!seenJsonKeys.add(jsonKey)) {
-                throw new IllegalArgumentException("Duplicate JSON key \"" + jsonKey + "\" in Z.struct");
             }
             if (!seenComponents.add(idx)) {
                 throw new IllegalArgumentException("Record component \"" + componentName + "\" registered more than once");
@@ -205,8 +325,22 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
                 );
             }
 
-            bindings.add(new RecordFieldBinding(jsonKey, idx, componentType, schema, adapter));
-            return this;
+            FieldEntry entry = new FieldEntry(jsonKey, explicitKey, idx, componentType, schema, adapter);
+            entries.add(entry);
+            return new FieldHandle<>(this, entry);
+        }
+
+        /** Resolves the final wire keys (after any {@code .key()}) and validates collisions. */
+        private List<RecordFieldBinding> finish() {
+            Set<String> seenJsonKeys = new LinkedHashSet<>();
+            List<RecordFieldBinding> out = new ArrayList<>(entries.size());
+            for (FieldEntry e : entries) {
+                if (!seenJsonKeys.add(e.jsonKey)) {
+                    throw new IllegalArgumentException("Duplicate JSON key \"" + e.jsonKey + "\" in Z.struct");
+                }
+                out.add(new RecordFieldBinding(e.jsonKey, e.componentIndex, e.componentType, e.schema, e.adapter));
+            }
+            return out;
         }
     }
 
@@ -261,7 +395,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
         RecordBackend<T> backend = RecordBackend.of(
                 ctorSpreader,
                 defaultArgs,
-                List.copyOf(builder.bindings)
+                List.copyOf(builder.finish())
         );
         return new StructSchema<>(backend, UnknownKeysMode.STRIP, Meta.EMPTY);
     }
