@@ -119,7 +119,7 @@ class CovCoreJsonDecoderTest {
         assertEquals(new JsonNumber("-9007199254740993"), ok("-9007199254740993"));
         assertEquals(new JsonNumber("12345678901234567890"), ok("12345678901234567890"));
         assertEquals(new JsonNumber("-12345678901234567890"), ok("-12345678901234567890"));
-        assertEquals(1.2345678901234568E29, ok("123456789012345678901234567890.5"));
+        assertEquals(new JsonNumber("123456789012345678901234567890.5"), ok("123456789012345678901234567890.5"));
         assertEquals(new JsonNumber("1e999"), ok("1e999"));
         assertEquals(new JsonNumber("-1E+999"), ok("-1E+999"));
         assertEquals(Double.valueOf(0.0), ok("1e-999"));
