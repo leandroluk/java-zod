@@ -37,7 +37,7 @@
 ### 1. Java 21 `record` Binding (`Z.struct`)
 
 ```java
-import com.github.leandroluk.zod.*;
+import io.github.leandroluk.zod.*;
 
 public record CreateUser(String id, String email, String name, int age) {}
 
@@ -79,13 +79,13 @@ Map<String, Object> parsed = payloadSchema.parse(Map.of(
 
 Measured with `OptimizationBenchmarkIntegrationTest` on Java 21 LTS (20,000 iterations after 3,000 warmup iterations):
 
-| Benchmark | Latency (`ns/op`) | Throughput (`ops/s`) | Allocation (`B/op`) |
-|---|---|---|---|
-| `PrimitiveString.parse` | ~526 | ~1.90M | 104 B |
-| `Email.parse` | ~1,449 | ~690K | 561 B |
-| `Object6Fields.parse(Map)` | ~2,468 | ~405K | 1,800 B |
-| `Object6Fields.parseJson(bytes)` | ~4,216 | ~237K | 2,903 B |
-| `StructRecord6.parseJson(bytes)` | ~2,884 | ~347K | 1,805 B |
-| `StructPojo6.parseJsonTo(reused)` | ~2,478 | ~404K | 1,640 B |
+| Benchmark                         | Latency (`ns/op`) | Throughput (`ops/s`) | Allocation (`B/op`) |
+| --------------------------------- | ----------------- | -------------------- | ------------------- |
+| `PrimitiveString.parse`           | ~526              | ~1.90M               | 104 B               |
+| `Email.parse`                     | ~1,449            | ~690K                | 561 B               |
+| `Object6Fields.parse(Map)`        | ~2,468            | ~405K                | 1,800 B             |
+| `Object6Fields.parseJson(bytes)`  | ~4,216            | ~237K                | 2,903 B             |
+| `StructRecord6.parseJson(bytes)`  | ~2,884            | ~347K                | 1,805 B             |
+| `StructPojo6.parseJsonTo(reused)` | ~2,478            | ~404K                | 1,640 B             |
 
 See the [Getting Started](guides/getting-started.md) guide to explore all schemas and exporters.

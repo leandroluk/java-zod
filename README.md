@@ -41,7 +41,7 @@ Zero-dependency, generics-first runtime schema validation and serialization libr
 ### Java 21 Record Validation
 
 ```java
-import com.github.leandroluk.zod.*;
+import io.github.leandroluk.zod.*;
 
 public record User(String id, String email, String name, int age) {}
 
@@ -77,15 +77,15 @@ Schema<?> dynamic = Z.fromJsonSchema(jsonSchema);
 
 Measured via [`OptimizationBenchmarkIntegrationTest`](src/test/java/com/github/leandroluk/zod/OptimizationBenchmarkIntegrationTest.java) (`warmup=3000`, `iters=20000`):
 
-| Operation | Time (`ns/op`) | Throughput | Allocations |
-|---|---:|---:|---:|
-| `PrimitiveString.parse` | ~526 ns | ~1.90M ops/s | 104 B/op |
-| `Email.parse` | ~1,449 ns | ~690K ops/s | 561 B/op |
-| `Object6Fields.parse(Map)` | ~2,468 ns | ~405K ops/s | 1,800 B/op |
-| `Object6Fields.parseJson(bytes)` | ~4,216 ns | ~237K ops/s | 2,903 B/op |
-| `StructRecord6.parseJson(bytes)` | ~2,884 ns | ~347K ops/s | 1,805 B/op |
-| `StructPojo6.parseJson(bytes)` | ~2,816 ns | ~355K ops/s | 1,658 B/op |
-| `StructPojo6.parseJsonTo(reused)` | ~2,478 ns | ~404K ops/s | 1,640 B/op |
+| Operation                         | Time (`ns/op`) |   Throughput | Allocations |
+| --------------------------------- | -------------: | -----------: | ----------: |
+| `PrimitiveString.parse`           |        ~526 ns | ~1.90M ops/s |    104 B/op |
+| `Email.parse`                     |      ~1,449 ns |  ~690K ops/s |    561 B/op |
+| `Object6Fields.parse(Map)`        |      ~2,468 ns |  ~405K ops/s |  1,800 B/op |
+| `Object6Fields.parseJson(bytes)`  |      ~4,216 ns |  ~237K ops/s |  2,903 B/op |
+| `StructRecord6.parseJson(bytes)`  |      ~2,884 ns |  ~347K ops/s |  1,805 B/op |
+| `StructPojo6.parseJson(bytes)`    |      ~2,816 ns |  ~355K ops/s |  1,658 B/op |
+| `StructPojo6.parseJsonTo(reused)` |      ~2,478 ns |  ~404K ops/s |  1,640 B/op |
 
 ---
 

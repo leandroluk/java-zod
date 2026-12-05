@@ -39,7 +39,7 @@ All schemas implement `Schema<T>`:
 - **`decode(Reader | InputStream)`** / **`safeDecode(...)`**: streams JSON from readers or input streams.
 
 ```java
-import com.github.leandroluk.zod.*;
+import io.github.leandroluk.zod.*;
 
 Schema<String> emailSchema = Z.email().meta(m -> m.title("Contact Email"));
 

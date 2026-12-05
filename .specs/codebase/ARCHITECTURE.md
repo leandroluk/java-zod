@@ -2,7 +2,7 @@
 
 ## 1. Package Layout
 ```text
-com.github.leandroluk.zod
+io.github.leandroluk.zod
 ├── Z.java                        # Public entry point & static DSL facade
 ├── Schema.java                   # Generic Schema<T> contract
 ├── AnySchema.java                # Non-generic base marker for heterogeneous combinators
@@ -28,7 +28,7 @@ com.github.leandroluk.zod
 ```
 
 ## 2. Two-Layer Design
-1. **Untyped Engine (`com.github.leandroluk.zod.internal.Node`)**:
+1. **Untyped Engine (`io.github.leandroluk.zod.internal.Node`)**:
    - `Object parse(ParseContext ctx, Object input)` returns `ParseContext.FAILED` sentinel on validation failure (issues recorded in `ctx`) or the parsed value (including `null` when valid).
    - `NodeKind kind()` exposes the first-class schema kind for exporters and introspection.
 2. **Typed Layer (`Schema<T>` & concrete `BaseSchema<T>` subclasses)**:

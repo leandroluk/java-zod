@@ -3,8 +3,8 @@
 Validating an HTTP request body straight from UTF-8 JSON into a Java 21 `record` with localized error messages (`Accept-Language`) and structured flattened responses.
 
 ```java
-import com.github.leandroluk.zod.*;
-import com.github.leandroluk.zod.schema.StructSchema;
+import io.github.leandroluk.zod.*;
+import io.github.leandroluk.zod.schema.StructSchema;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 

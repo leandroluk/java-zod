@@ -1,7 +1,7 @@
 # Design: 02 — Primitives, Top-Level String Formats, Numbers & Coercion
 
 ## Architecture Overview
-Each M2 schema extends `BaseSchema<T>` in `com.github.leandroluk.zod.schema`, wrapping a dedicated `Node` implementation with an explicit `NodeKind` (`STRING`, `NUMBER`, `BIG_INT`, `BOOLEAN`, `DATE`, `BYTES`, `LITERAL`, etc.) and exposing metadata/constraint accessors needed later by JSON Schema and GraphQL exporters.
+Each M2 schema extends `BaseSchema<T>` in `io.github.leandroluk.zod.schema`, wrapping a dedicated `Node` implementation with an explicit `NodeKind` (`STRING`, `NUMBER`, `BIG_INT`, `BOOLEAN`, `DATE`, `BYTES`, `LITERAL`, etc.) and exposing metadata/constraint accessors needed later by JSON Schema and GraphQL exporters.
 
 ## Dependency Paths
 - `REQ-PRIM-002..006` → `StringSchema` → `StringFormats` / `IsoNamespace` → `Z`

@@ -1,7 +1,7 @@
 # Code Conventions: java-zod
 
 ## Naming & Style
-- Root public facade: `com.github.leandroluk.zod.Z` (static constructors: `Z.string()`, `Z.email()`, `Z.uuid()`, `Z.iso().dateTime()`, `Z.int32()`, `Z.object(...)`, `Z.struct(...)`).
+- Root public facade: `io.github.leandroluk.zod.Z` (static constructors: `Z.string()`, `Z.email()`, `Z.uuid()`, `Z.iso().dateTime()`, `Z.int32()`, `Z.object(...)`, `Z.struct(...)`).
 - Java camelCase for methods and fields (`safeParse`, `parseJson`, `getMeta`, `defaultValue`, `startsWith`, `endsWith`, `notMultipleOf`).
 - Uppercase acronyms inside method/type names where idiomatic: `UUID`, `URL`, `HTTPURL`, `IPv4`, `IPv6`, `CIDRv4`, `CIDRv6`, `JWT`, `JSON`, `SDL`, `OpenAPI`, `gt`, `gte`, `lt`, `lte`.
 - Zod method aliases kept as in Zod v4: `gte`/`min`, `lte`/`max`, `Z.strictObject`/`strict()`, `Z.looseObject`/`loose()`.

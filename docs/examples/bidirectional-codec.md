@@ -3,8 +3,8 @@
 Using `Z.codec`, `Z.codecs().jsonString(...)`, and `Z.stringBool()` to decode typed Java values from wire strings and re-encode them back into validated serialized strings.
 
 ```java
-import com.github.leandroluk.zod.*;
-import com.github.leandroluk.zod.schema.CodecSchema;
+import io.github.leandroluk.zod.*;
+import io.github.leandroluk.zod.schema.CodecSchema;
 import java.time.Instant;
 import java.util.Map;
 

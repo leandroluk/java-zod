@@ -18,8 +18,8 @@
 ## Recent Decisions (Last 15)
 - [2026-12-05] Adopted `Z.struct(Record.class, s -> s.field(Record::field, schema))` (`SerializedLambda` fail-fast validated against `RecordComponent` + canonical `MethodHandle`) for Java `record`s and `Z.struct(Pojo::new, s -> s.field("name", schema, Pojo::setName))` for mutable POJOs.
 - [2026-12-05] Adopted bounded `ConcurrentLinkedDeque` for `ParseContextPool` so pooling works cleanly across Java 21 virtual threads without `ThreadLocal` leaks.
-- [2026-12-05] Adopted `com.github.leandroluk.zod` root public API + `.internal`, `.i18n`, `.json`, `.schema`, `.exporter` subpackages.
-- [2026-12-05] Adopted `io.github.leandroluk:java-zod` (Central-verified namespace; Java packages stay `com.github.leandroluk.zod`) with JDK 21 standard library only (no runtime third-party dependencies).
+- [2026-12-05] Adopted `io.github.leandroluk.zod` root public API + `.internal`, `.i18n`, `.json`, `.schema`, `.exporter` subpackages.
+- [2026-12-05] Adopted `io.github.leandroluk:java-zod` (Central-verified namespace; Java packages stay `io.github.leandroluk.zod`) with JDK 21 standard library only (no runtime third-party dependencies).
 - [2026-12-05] Standardized `Z.object` (dynamic map) + `Z.struct(Class<T>, ...)` (`MethodHandle` bound at schema construction for zero runtime reflection), mirroring `golang-zod`.
 - [2026-12-05] Enforced unit + integration test hooks via `lefthook.yml` (`unit-tests` and `integration-tests` without containers).
 
