@@ -1,5 +1,8 @@
 package com.github.leandroluk.zod;
 
+import com.github.leandroluk.zod.exporter.GraphQLExporter;
+import com.github.leandroluk.zod.exporter.JsonSchemaExporter;
+import com.github.leandroluk.zod.exporter.JsonSchemaImporter;
 import com.github.leandroluk.zod.schema.AnyPrimitiveSchema;
 import com.github.leandroluk.zod.schema.ArraySchema;
 import com.github.leandroluk.zod.schema.BigDecimalSchema;
@@ -523,5 +526,52 @@ public final class Z {
     // @spec REQ-PIPE-009
     public static StringSchema templateLiteral(Object... parts) {
         return ExtraSchemas.templateLiteral(parts);
+    }
+
+    // --- JSON Schema, OpenAPI & GraphQL Exporters / Importers ---
+
+    // @spec REQ-EXP-001
+    public static String toJsonSchema(AnySchema schema) {
+        return JsonSchemaExporter.export(schema, JsonSchemaOptions.defaults());
+    }
+
+    // @spec REQ-EXP-001
+    public static String toJsonSchema(AnySchema schema, JsonSchemaOptions options) {
+        return JsonSchemaExporter.export(schema, options);
+    }
+
+    // @spec REQ-EXP-001
+    public static String toOpenApiSchema(AnySchema schema) {
+        return JsonSchemaExporter.export(schema, JsonSchemaOptions.target(JsonSchemaTarget.OPENAPI_3_1));
+    }
+
+    // @spec REQ-EXP-001
+    public static String toOpenApiSchema(AnySchema schema, JsonSchemaOptions options) {
+        JsonSchemaOptions base = options == null ? JsonSchemaOptions.defaults() : options;
+        JsonSchemaOptions resolved = base.target() == JsonSchemaTarget.OPENAPI_3_0
+                || base.target() == JsonSchemaTarget.OPENAPI_3_1
+                ? base
+                : base.withTarget(JsonSchemaTarget.OPENAPI_3_1);
+        return JsonSchemaExporter.export(schema, resolved);
+    }
+
+    // @spec REQ-EXP-005
+    public static Schema<?> fromJsonSchema(String json) {
+        return JsonSchemaImporter.fromJsonSchema(json);
+    }
+
+    // @spec REQ-EXP-005
+    public static Schema<?> fromJsonSchema(byte[] utf8Json) {
+        return JsonSchemaImporter.fromJsonSchema(utf8Json);
+    }
+
+    // @spec REQ-GQL-001
+    public static String toGraphQLSDL(AnySchema schema) {
+        return GraphQLExporter.toSDL(schema, GraphQLOptions.defaults());
+    }
+
+    // @spec REQ-GQL-001
+    public static String toGraphQLSDL(AnySchema schema, GraphQLOptions options) {
+        return GraphQLExporter.toSDL(schema, options);
     }
 }

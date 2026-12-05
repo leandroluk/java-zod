@@ -16,6 +16,7 @@ import java.io.Reader;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -90,6 +91,9 @@ public interface Schema<T> extends AnySchema {
 
     @Override
     Meta getMeta();
+
+    // @spec REQ-CORE-010
+    Schema<T> meta(Consumer<MetaBuilder> configure);
 
     // @spec REQ-COLL-002
     default ArraySchema<T> array() {

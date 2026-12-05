@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +29,10 @@ class CoreIntegrationTest {
 
     private static final class NonEmptyStringStubSchema extends BaseSchema<String> {
         NonEmptyStringStubSchema() {
+            this(Meta.EMPTY);
+        }
+
+        private NonEmptyStringStubSchema(Meta meta) {
             super(new Node() {
                 @Override
                 public Object parse(ParseContext ctx, Object input) {
@@ -51,7 +56,12 @@ class CoreIntegrationTest {
                 public NodeKind kind() {
                     return NodeKind.STRING;
                 }
-            }, Meta.EMPTY);
+            }, meta);
+        }
+
+        @Override
+        public NonEmptyStringStubSchema meta(Consumer<MetaBuilder> configure) {
+            return new NonEmptyStringStubSchema(applyMeta(getMeta(), configure));
         }
     }
 

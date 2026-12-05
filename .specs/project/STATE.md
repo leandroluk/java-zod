@@ -1,11 +1,12 @@
 # Project State
 
 ## Current Work
-- **Active Feature:** `07-json-schema-openapi` & `08-graphql-builder` (`M6-exporters`) — ready for Specify
-- **Phase:** Milestone 5 complete
+- **Active Feature:** `09-optimizations` (`M7-optimizations`) — ready for Specify
+- **Phase:** Milestone 6 complete
 - **Target Toolchain:** Java 21 LTS (zero runtime dependencies, Maven Wrapper, JUnit 5, Lefthook)
 
 ## Recent Progress (Last 10)
+- [2026-12-05] Milestone 6 (`07-json-schema-openapi`, `08-graphql-builder`) complete: `JsonSchemaExporter` (5 targets, cycles, reuse, unrepresentables), `JsonSchemaImporter` (dynamic import + 10-schema round-trip corpus), `GraphQLExporter` (`type`/`input`/`enum`/`union`/`scalar`, inverted `!`, recursive cycles), `Z` exporter entry points. Gate: 56/56 unit + 8/8 integration pass. [REQ-EXP-001..007] [REQ-GQL-001..005]
 - [2026-12-05] Milestone 5 (`06-modifiers-refinements-pipelines`) complete: `RefinedSchema` (`check`, `refine`, `superRefine`, `refineCtx`), `TransformSchema`, `PipeSchema`, `PreprocessSchema`, `CodecSchema`, `Z.stringBool`, `Z.codecs()` (`jsonString`, `base64Bytes`, `stringInt`, `stringNumber`, `epochDate`), `JsonWriter`, extras. Gate: 46/46 unit + 7/7 integration pass. [REQ-PIPE-001..009]
 - [2026-12-05] Milestone 4 (`04-objects-records`, `05-unions-intersections-lazy`) complete: presence/fallback wrappers, `ObjectSchema`, `StructSchema` (Java `record` via `SerializedLambda` fail-fast + `MethodHandle`, POJO via `Supplier` + setters + `parseTo`), `RecordSchema`, `UnionSchema`, `IntersectionSchema`, `LazySchema`. Gate: 42/42 unit + 6/6 integration pass. [REQ-OBJ-001..010] [REQ-COMB-001..008]
 - [2026-12-05] Milestone 3 (`03-enums-collections`) complete: `EnumSchema<T>`, `ArraySchema<T>`, `TupleSchema`, `SetSchema<T>`, `MapSchema<K, V>`. Gate: 33/33 unit + 5/5 integration pass. [REQ-COLL-001..006]
@@ -26,5 +27,5 @@
 - [x] Specify, design, and implement `03-enums-collections` (`M3-enums-collections`)
 - [x] Specify, design, and implement `04-objects-records` and `05-unions-intersections-lazy` (`M4-objects-combinators`)
 - [x] Specify, design, and implement `06-modifiers-refinements-pipelines` (`M5-modifiers-pipelines`)
-- [ ] Specify, design, and implement `07-json-schema-openapi` and `08-graphql-builder` (`M6-exporters`)
+- [x] Specify, design, and implement `07-json-schema-openapi` and `08-graphql-builder` (`M6-exporters`)
 - [ ] Implement `09-optimizations` and `docs/`

@@ -59,12 +59,6 @@ public final class OptionalSchema<T> extends BaseSchema<T> {
             if (input == Absent.INSTANCE) {
                 return null;
             }
-            if (input == null) {
-                ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
-                        .expected("non-null")
-                        .input(null));
-                return ParseContext.FAILED;
-            }
             return InternalSchemaAccess.nodeOf(inner).parse(ctx, input);
         }
 
