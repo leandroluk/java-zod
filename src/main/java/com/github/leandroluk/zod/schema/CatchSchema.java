@@ -70,7 +70,7 @@ public final class CatchSchema<T> extends BaseSchema<T> {
             }
             int mark = ctx.issueCount();
             Object out = InternalSchemaAccess.nodeOf(inner).parse(ctx, input);
-            if (out != ParseContext.FAILED && ctx.issueCount() == mark) {
+            if (out != ParseContext.FAILED) {
                 return out;
             }
             List<ZodIssue> captured = ctx.copyIssuesFrom(mark);

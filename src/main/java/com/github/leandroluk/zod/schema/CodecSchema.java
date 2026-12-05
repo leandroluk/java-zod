@@ -125,7 +125,7 @@ public final class CodecSchema<A, B> extends BaseSchema<B> {
         ctx.setDirection(ParseDirection.ENCODE);
         try {
             Object out = InternalSchemaAccess.nodeOf(schema).parse(ctx, value);
-            if (out == ParseContext.FAILED || ctx.hasIssues()) {
+            if (out == ParseContext.FAILED) {
                 throw new ZodException(List.copyOf(ctx.issues()));
             }
             return out;

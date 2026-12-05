@@ -193,7 +193,7 @@ public final class ExtraSchemas {
             public Object parse(ParseContext ctx, Object input) {
                 int mark = ctx.issueCount();
                 Object out = InternalSchemaAccess.nodeOf(inner).parse(ctx, input);
-                boolean passed = out != ParseContext.FAILED && ctx.issueCount() == mark;
+                boolean passed = out != ParseContext.FAILED;
                 ctx.truncateIssues(mark);
                 return passed;
             }

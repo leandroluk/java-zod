@@ -118,7 +118,6 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
         Function<ZodIssue, String> messageFn = null;
         IssueCode code = IssueCode.CUSTOM;
         List<PathSegment> customPath = List.of();
-        boolean abort = false;
 
         if (opts != null) {
             for (RefineOption opt : opts) {
@@ -130,8 +129,6 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
                     code = c.code();
                 } else if (opt instanceof RefineOption.Path p) {
                     customPath = p.path();
-                } else if (opt instanceof RefineOption.Abort a) {
-                    abort = a.abort();
                 }
             }
         }
@@ -140,7 +137,6 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
         final Function<ZodIssue, String> finalMsgFn = messageFn;
         final IssueCode finalCode = code;
         final List<PathSegment> finalPath = customPath;
-        final boolean finalAbort = abort;
 
         return (ctx, val) -> {
             ctx.checkCancelled();
@@ -165,9 +161,6 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
                     for (int i = 0; i < finalPath.size(); i++) {
                         ctx.popPath();
                     }
-                }
-                if (finalAbort) {
-                    return false;
                 }
                 return false;
             }
