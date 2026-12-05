@@ -32,7 +32,7 @@ Zero-dependency, generics-first runtime schema validation and serialization libr
 
 ```xml
 <dependency>
-  <groupId>com.github.leandroluk</groupId>
+  <groupId>io.github.leandroluk</groupId>
   <artifactId>java-zod</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>
