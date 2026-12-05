@@ -284,10 +284,8 @@ class CovCoreEngineTest {
 
     @Test
     void zFacadeMiscSchemas() {
-        assertEquals(Z.nullValue().getClass(), Z.nullSchema().getClass());
-        assertNull(Z.nullValue().parse(null));
-        assertNull(Z.nullSchema().parse(null));
-        assertTrue(Z.nullSchema().safeParse("x").isFailure());
+        assertNull(Z.Null().parse(null));
+        assertTrue(Z.Null().safeParse("x").isFailure());
         assertEquals(1.5, Z.float64().parse(1.5));
         assertEquals(1.5f, Z.float32().parse(1.5f));
         assertEquals((short) 7, Z.int16().parse((short) 7));

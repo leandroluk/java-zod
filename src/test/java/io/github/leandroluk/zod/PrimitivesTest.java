@@ -21,8 +21,8 @@ class PrimitivesTest {
         ZodException boolErr = assertThrows(ZodException.class, () -> Z.bool().parse("true"));
         assertEquals(IssueCode.INVALID_TYPE, boolErr.issues().getFirst().code());
 
-        assertNull(Z.nullValue().parse(null));
-        assertThrows(ZodException.class, () -> Z.nullValue().parse("x"));
+        assertNull(Z.Null().parse(null));
+        assertThrows(ZodException.class, () -> Z.Null().parse("x"));
 
         assertEquals("anything", Z.any().parse("anything"));
         assertNull(Z.unknown().parse(null));

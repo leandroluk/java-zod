@@ -20,7 +20,7 @@
 | `Z.date()` | `Instant` | Instant / epoch / ISO date |
 | `Z.bytes()` | `byte[]` | Byte arrays |
 | `Z.literal(values...)` | `T` | Single or union of constant literals |
-| `Z.nullValue()` | `Void` | Exact `null` |
+| `Z.Null()` | `Void` | Exact `null` (PascalCase because `null` is a reserved word in Java; same name as `z.Null()` in golang-zod) |
 | `Z.any()` / `Z.unknown()` | `Object` | Pass-through any value |
 | `Z.never()` | `Void` | Always fails |
 

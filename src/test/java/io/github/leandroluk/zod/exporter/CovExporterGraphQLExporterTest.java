@@ -332,7 +332,7 @@ class CovExporterGraphQLExporterTest {
                 Map.entry(Z.map(Z.string(), Z.string()), "MAP"),
                 Map.entry(Z.string().transform(String::length), "TRANSFORM"),
                 Map.entry(Z.any(), "UNKNOWN"),
-                Map.entry(Z.nullSchema(), "NULLABLE"),
+                Map.entry(Z.Null(), "NULLABLE"),
                 Map.entry(Z.string().pipe(Z.string()), "PIPE"),
                 Map.entry(Z.intersection(Z.string(), Z.string()), "INTERSECTION"));
         for (Map.Entry<Schema<?>, String> c : cases) {

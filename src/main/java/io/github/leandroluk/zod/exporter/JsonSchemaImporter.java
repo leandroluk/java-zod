@@ -178,7 +178,7 @@ public final class JsonSchemaImporter {
                         .map(JsonSchemaImporter::normalizeJsonValue)
                         .toArray();
                 if (literals.length == 0) {
-                    return Z.nullValue();
+                    return Z.Null();
                 }
                 Schema<?> literal = Z.literal(literals);
                 return literals.length < values.size() ? literal.nullable() : literal;
@@ -223,7 +223,7 @@ public final class JsonSchemaImporter {
                     }
                 }
                 if (nonNullTypes.isEmpty()) {
-                    return Z.nullValue();
+                    return Z.Null();
                 }
                 Schema<?> inner;
                 if (nonNullTypes.size() == 1) {
@@ -286,7 +286,7 @@ public final class JsonSchemaImporter {
                 case "integer" -> buildNumber(doc, true);
                 case "number" -> buildNumber(doc, false);
                 case "boolean" -> Z.bool();
-                case "null" -> Z.nullValue();
+                case "null" -> Z.Null();
                 case "array" -> buildArrayOrTuple(doc, path);
                 case "object" -> buildObject(doc, path);
                 default -> throw new ZodExportException("Unsupported JSON Schema type \"" + typeName + "\" at \"" + path + "\"");
@@ -607,7 +607,7 @@ public final class JsonSchemaImporter {
     private static Schema<?> literalFromJson(Object raw) {
         Object norm = normalizeJsonValue(raw);
         if (norm == null) {
-            return Z.nullValue();
+            return Z.Null();
         }
         return Z.literal(norm);
     }

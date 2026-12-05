@@ -114,11 +114,8 @@ public final class Z {
         return new BooleanSchema();
     }
 
-    public static NullSchema nullValue() {
-        return new NullSchema();
-    }
-
-    public static NullSchema nullSchema() {
+    /** Schema matching only {@code null}. PascalCase because {@code null} is a reserved word in Java. */
+    public static NullSchema Null() {
         return new NullSchema();
     }
 

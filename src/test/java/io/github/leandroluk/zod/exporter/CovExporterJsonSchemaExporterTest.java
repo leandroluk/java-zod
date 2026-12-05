@@ -143,7 +143,7 @@ class CovExporterJsonSchemaExporterTest {
     @Test
     void exportsBytesBooleanNullLiteralEnumAndNever() {
         assertEquals("{" + S2020 + ",\"contentEncoding\":\"base64\",\"type\":\"string\"}", Z.toJsonSchema(Z.bytes()));
-        assertEquals("{" + S2020 + ",\"type\":\"null\"}", Z.toJsonSchema(Z.nullValue()));
+        assertEquals("{" + S2020 + ",\"type\":\"null\"}", Z.toJsonSchema(Z.Null()));
         assertEquals("{" + S2020 + ",\"const\":\"x\"}", Z.toJsonSchema(Z.literal("x")));
         assertEquals("{" + S2020 + ",\"enum\":[1,2,3]}", Z.toJsonSchema(Z.literal(1, 2, 3)));
         assertEquals("{" + S2020 + ",\"enum\":[\"A\",\"B\"]}", Z.toJsonSchema(Z.enumeration("A", "B")));
@@ -324,9 +324,9 @@ class CovExporterJsonSchemaExporterTest {
         assertEquals("{" + S2020 + ",\"anyOf\":[{\"const\":\"a\"},{\"type\":\"null\"}]}",
                 Z.toJsonSchema(Z.literal("a").nullable()));
         // null schema (as a nullable node)
-        assertEquals("{" + S2020 + ",\"type\":\"null\"}", Z.toJsonSchema(Z.nullSchema()));
+        assertEquals("{" + S2020 + ",\"type\":\"null\"}", Z.toJsonSchema(Z.Null()));
         assertEquals("{\"enum\":[null],\"nullable\":true,\"type\":\"string\"}",
-                Z.toJsonSchema(Z.nullSchema(), target(JsonSchemaTarget.OPENAPI_3_0)));
+                Z.toJsonSchema(Z.Null(), target(JsonSchemaTarget.OPENAPI_3_0)));
         assertEquals("{" + S2020 + ",\"type\":[\"string\",\"null\"]}", Z.toJsonSchema(Z.string().nullish()));
     }
 

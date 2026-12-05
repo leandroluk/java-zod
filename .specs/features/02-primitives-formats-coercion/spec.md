@@ -2,7 +2,7 @@
 
 ## Summary
 Implements Milestone 2 (`M2-primitives`):
-1. Primitives: `Z.string()`, `Z.bool()`, `Z.nullValue()` / `Z.nullSchema()`, `Z.any()`, `Z.unknown()`, `Z.never()`, `Z.date()` (`Instant`), `Z.bytes()` (`byte[]`), `Z.literal(...)`.
+1. Primitives: `Z.string()`, `Z.bool()`, `Z.Null()`, `Z.any()`, `Z.unknown()`, `Z.never()`, `Z.date()` (`Instant`), `Z.bytes()` (`byte[]`), `Z.literal(...)`.
 2. `StringSchema` checks (chainable, immutable): `.min(n)`, `.max(n)`, `.length(n)`, `.nonEmpty()`, `.regex(...)`, `.includes(...)`, `.startsWith(...)`, `.endsWith(...)`, `.lowercase()`, `.uppercase()`; transforms: `.trim()`, `.toLowerCase()`, `.toUpperCase()`, `.slugify()`, `.normalize(...)`.
 3. Top-level string formats on `Z`:
    - Identifiers: `uuid`, `uuidv4`, `uuidv6`, `uuidv7`, `guid`, `ulid`, `nanoid`, `cuid`, `cuid2`, `xid`, `ksuid`.

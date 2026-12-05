@@ -116,12 +116,12 @@ class CovPrimSimpleTypesTest {
 
     @Test
     void nullSchemaShouldOnlyAcceptNull() {
-        var s = Z.nullValue();
+        var s = Z.Null();
         assertNull(s.parse(null));
         var bad = first(s, "x");
         assertEquals(IssueCode.INVALID_TYPE, bad.code());
         assertEquals("null", bad.expected());
-        assertEquals(IssueCode.INVALID_TYPE, code(Z.nullSchema(), 0));
+        assertEquals(IssueCode.INVALID_TYPE, code(Z.Null(), 0));
         assertEquals(NodeKind.NULLABLE, s.zodNode().kind());
         assertEquals("boom", first(s.error("boom"), 1).message());
         assertEquals("fn 1", first(s.errorFn(i -> "fn " + i.input()), 1).message());
