@@ -352,40 +352,34 @@ public final class ObjectSchema extends BaseSchema<Map<String, Object>> implemen
                 if (seenKeys.contains(key)) {
                     continue;
                 }
-                switch (mode) {
-                    case STRIP -> {
-                        // Strip unknown keys (Zod v4 default)
+                // STRIP (Zod v4 default) simply drops unknown keys.
+                if (mode == UnknownKeysMode.STRICT) {
+                    if (unrecognized == null) {
+                        unrecognized = new ArrayList<>();
                     }
-                    case STRICT -> {
-                        if (unrecognized == null) {
-                            unrecognized = new ArrayList<>();
+                    unrecognized.add(key);
+                } else if (mode == UnknownKeysMode.LOOSE) {
+                    result.put(key, entry.getValue());
+                } else if (mode == UnknownKeysMode.CATCHALL && catchallNode != null) {
+                    ctx.pushKey(key);
+                    Object out;
+                    try {
+                        out = catchallNode.parse(ctx, entry.getValue());
+                    } finally {
+                        ctx.popPath();
+                    }
+                    if (out == ParseContext.FAILED) {
+                        allOk = false;
+                        if (ctx.shouldAbort()) {
+                            return ParseContext.FAILED;
                         }
-                        unrecognized.add(key);
+                        continue;
                     }
-                    case LOOSE -> result.put(key, entry.getValue());
-                    case CATCHALL -> {
-                        if (catchallNode != null) {
-                            ctx.pushKey(key);
-                            Object out;
-                            try {
-                                out = catchallNode.parse(ctx, entry.getValue());
-                            } finally {
-                                ctx.popPath();
-                            }
-                            if (out == ParseContext.FAILED) {
-                                allOk = false;
-                                if (ctx.shouldAbort()) {
-                                    return ParseContext.FAILED;
-                                }
-                                continue;
-                            }
-                            result.put(key, out);
-                        }
-                    }
+                    result.put(key, out);
                 }
             }
 
-            if (unrecognized != null && !unrecognized.isEmpty()) {
+            if (unrecognized != null) {
                 Collections.sort(unrecognized);
                 ctx.addIssue(ZodIssue.builder(IssueCode.UNRECOGNIZED_KEYS)
                         .keys(unrecognized));

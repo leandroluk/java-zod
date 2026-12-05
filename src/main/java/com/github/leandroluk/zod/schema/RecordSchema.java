@@ -109,7 +109,7 @@ public final class RecordSchema<K, V> extends BaseSchema<Map<K, V>> {
 
             Node kNode = InternalSchemaAccess.nodeOf(keySchema);
             Node vNode = InternalSchemaAccess.nodeOf(valueSchema);
-            boolean isEnumKey = kNode.kind() == NodeKind.ENUM && keySchema instanceof EnumSchema<?> es;
+            boolean isEnumKey = keySchema instanceof EnumSchema<?>;
             List<String> expectedEnumKeys = isEnumKey ? ((EnumSchema<?>) keySchema).stringValues() : List.of();
 
             Map<K, V> result = new LinkedHashMap<>();
@@ -168,13 +168,13 @@ public final class RecordSchema<K, V> extends BaseSchema<Map<K, V>> {
                 result.put((K) parsedKey, (V) parsedVal);
             }
 
-            if (unrecognized != null && !unrecognized.isEmpty()) {
+            if (unrecognized != null) {
                 Collections.sort(unrecognized);
                 ctx.addIssue(ZodIssue.builder(IssueCode.UNRECOGNIZED_KEYS).keys(unrecognized));
                 allOk = false;
             }
 
-            if (isEnumKey && mode == RecordMode.DEFAULT) {
+            if (isEnumKey && mode == RecordMode.DEFAULT && !ctx.shouldAbort()) {
                 NodeKind valKind = vNode.kind();
                 for (String expected : expectedEnumKeys) {
                     if (!seenKeys.contains(expected)) {
