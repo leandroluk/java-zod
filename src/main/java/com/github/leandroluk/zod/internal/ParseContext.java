@@ -20,6 +20,7 @@ import java.util.function.Function;
 // @spec REQ-CORE-001
 // @spec REQ-CORE-012
 // @spec REQ-CORE-017
+// @spec REQ-OPT-001
 public final class ParseContext {
     public static final Object FAILED = new Object();
     static final int INLINE_PATH_CAPACITY = 8;
@@ -28,7 +29,9 @@ public final class ParseContext {
     private Locale locale;
     private boolean abortEarly;
     private ParseDirection direction = ParseDirection.PARSE;
-    private final PathSegment[] pathInline = new PathSegment[INLINE_PATH_CAPACITY];
+    private final String[] inlineKeys = new String[INLINE_PATH_CAPACITY];
+    private final int[] inlineIndices = new int[INLINE_PATH_CAPACITY];
+    private final boolean[] inlineIsIndex = new boolean[INLINE_PATH_CAPACITY];
     private int pathLen;
     private final List<PathSegment> pathSpill = new ArrayList<>(4);
     private final List<ZodIssue> issues = new ArrayList<>(8);
@@ -58,7 +61,7 @@ public final class ParseContext {
         this.locale = null;
         this.abortEarly = false;
         this.direction = ParseDirection.PARSE;
-        Arrays.fill(this.pathInline, 0, Math.min(this.pathLen, INLINE_PATH_CAPACITY), null);
+        Arrays.fill(this.inlineKeys, 0, Math.min(this.pathLen, INLINE_PATH_CAPACITY), null);
         this.pathLen = 0;
         this.pathSpill.clear();
         this.issues.clear();
@@ -88,19 +91,38 @@ public final class ParseContext {
     }
 
     public void pushKey(String key) {
-        pushSegment(PathSegment.property(key));
+        if (pathLen < INLINE_PATH_CAPACITY) {
+            inlineIsIndex[pathLen] = false;
+            inlineKeys[pathLen] = key;
+        } else {
+            pathSpill.add(PathSegment.property(key));
+        }
+        pathLen++;
     }
 
     public void pushIndex(int index) {
-        pushSegment(PathSegment.index(index));
+        if (pathLen < INLINE_PATH_CAPACITY) {
+            inlineIsIndex[pathLen] = true;
+            inlineIndices[pathLen] = index;
+        } else {
+            pathSpill.add(PathSegment.index(index));
+        }
+        pathLen++;
     }
 
     public void pushSegment(PathSegment segment) {
         if (pathLen < INLINE_PATH_CAPACITY) {
-            pathInline[pathLen] = segment;
-        } else {
-            pathSpill.add(segment);
+            if (segment instanceof PathSegment.Index idx) {
+                inlineIsIndex[pathLen] = true;
+                inlineIndices[pathLen] = idx.index();
+            } else if (segment instanceof PathSegment.Property prop) {
+                inlineIsIndex[pathLen] = false;
+                inlineKeys[pathLen] = prop.key();
+            }
+            pathLen++;
+            return;
         }
+        pathSpill.add(segment);
         pathLen++;
     }
 
@@ -108,7 +130,7 @@ public final class ParseContext {
         if (pathLen > 0) {
             pathLen--;
             if (pathLen < INLINE_PATH_CAPACITY) {
-                pathInline[pathLen] = null;
+                inlineKeys[pathLen] = null;
             } else {
                 pathSpill.remove(pathSpill.size() - 1);
             }
@@ -126,7 +148,9 @@ public final class ParseContext {
         List<PathSegment> copy = new ArrayList<>(pathLen);
         int inlineCount = Math.min(pathLen, INLINE_PATH_CAPACITY);
         for (int i = 0; i < inlineCount; i++) {
-            copy.add(pathInline[i]);
+            copy.add(inlineIsIndex[i]
+                    ? PathSegment.index(inlineIndices[i])
+                    : PathSegment.property(inlineKeys[i]));
         }
         for (int i = 0; i < pathSpill.size(); i++) {
             copy.add(pathSpill.get(i));

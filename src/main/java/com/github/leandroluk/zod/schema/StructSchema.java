@@ -23,13 +23,17 @@ import com.github.leandroluk.zod.internal.Node;
 import com.github.leandroluk.zod.internal.NodeKind;
 import com.github.leandroluk.zod.internal.ParseContext;
 import com.github.leandroluk.zod.internal.ParseContextPool;
+import com.github.leandroluk.zod.json.JsonDecoder;
+import java.io.IOException;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.RecordComponent;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +42,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -56,6 +61,8 @@ import java.util.function.Supplier;
 // @spec REQ-OBJ-005
 // @spec REQ-OBJ-006
 // @spec REQ-OBJ-009
+// @spec REQ-OPT-002
+// @spec REQ-OPT-006
 public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
 
     private enum ValueAdapter {
@@ -251,7 +258,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
         }
 
         MethodHandle ctorSpreader = resolveRecordConstructorSpreader(recordClass, paramTypes);
-        RecordBackend<T> backend = new RecordBackend<>(
+        RecordBackend<T> backend = RecordBackend.of(
                 ctorSpreader,
                 defaultArgs,
                 List.copyOf(builder.bindings)
@@ -268,7 +275,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
         Objects.requireNonNull(build, "build");
         PojoBuilder<T> builder = new PojoBuilder<>();
         build.accept(builder);
-        PojoBackend<T> backend = new PojoBackend<>(factory, List.copyOf(builder.bindings));
+        PojoBackend<T> backend = PojoBackend.of(factory, List.copyOf(builder.bindings));
         return new StructSchema<>(backend, UnknownKeysMode.STRIP, Meta.EMPTY);
     }
 
@@ -383,6 +390,105 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
         }
     }
 
+    // @spec REQ-OPT-002
+    public T parseJsonTo(String json, T destination) {
+        return parseJsonTo(json, destination, ParseOptions.defaults());
+    }
+
+    // @spec REQ-OPT-002
+    public T parseJsonTo(String json, T destination, ParseOptions options) {
+        return switch (safeParseJsonTo(json, destination, options)) {
+            case ParseResult.Success<T> s -> s.value();
+            case ParseResult.Failure<T> f -> throw f.error();
+        };
+    }
+
+    // @spec REQ-OPT-002
+    public T parseJsonTo(byte[] utf8Json, T destination) {
+        return parseJsonTo(utf8Json, destination, ParseOptions.defaults());
+    }
+
+    // @spec REQ-OPT-002
+    public T parseJsonTo(byte[] utf8Json, T destination, ParseOptions options) {
+        return switch (safeParseJsonTo(utf8Json, destination, options)) {
+            case ParseResult.Success<T> s -> s.value();
+            case ParseResult.Failure<T> f -> throw f.error();
+        };
+    }
+
+    // @spec REQ-OPT-002
+    public ParseResult<T> safeParseJsonTo(String json, T destination) {
+        return safeParseJsonTo(json, destination, ParseOptions.defaults());
+    }
+
+    // @spec REQ-OPT-002
+    public ParseResult<T> safeParseJsonTo(String json, T destination, ParseOptions options) {
+        Objects.requireNonNull(destination, "destination");
+        if (!(backend instanceof PojoBackend<T> pojoBackend)) {
+            throw new UnsupportedOperationException("parseJsonTo is supported only for mutable POJO Z.struct schemas");
+        }
+        return parseJsonInternal(json, options, (ctx, cancelCheck) ->
+                pojoBackend.parseJsonStream(ctx, json, cancelCheck, destination, mode));
+    }
+
+    // @spec REQ-OPT-002
+    public ParseResult<T> safeParseJsonTo(byte[] utf8Json, T destination) {
+        return safeParseJsonTo(utf8Json, destination, ParseOptions.defaults());
+    }
+
+    // @spec REQ-OPT-002
+    public ParseResult<T> safeParseJsonTo(byte[] utf8Json, T destination, ParseOptions options) {
+        Objects.requireNonNull(utf8Json, "utf8Json");
+        return safeParseJsonTo(new String(utf8Json, StandardCharsets.UTF_8), destination, options);
+    }
+
+    @Override
+    // @spec REQ-OPT-002
+    public ParseResult<T> safeParseJson(String json, ParseOptions options) {
+        return parseJsonInternal(json, options, (ctx, cancelCheck) ->
+                backend.parseJsonStream(ctx, json, cancelCheck, mode));
+    }
+
+    @Override
+    // @spec REQ-OPT-002
+    public ParseResult<T> safeParseJson(byte[] utf8Json, ParseOptions options) {
+        Objects.requireNonNull(utf8Json, "utf8Json");
+        return safeParseJson(new String(utf8Json, StandardCharsets.UTF_8), options);
+    }
+
+    @FunctionalInterface
+    private interface StreamExecutor {
+        Object run(ParseContext ctx, BooleanSupplier cancelCheck);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ParseResult<T> parseJsonInternal(String json, ParseOptions options, StreamExecutor executor) {
+        ParseOptions resolved = options == null ? ParseOptions.defaults() : options;
+        if (resolved.isCancelledNow()) {
+            throw new ZodCancelledException(resolved.cancellationReason());
+        }
+        BooleanSupplier cancelCheck = resolved.hasCancellationChecks() ? resolved::isCancelledNow : null;
+        ParseContext ctx = ParseContextPool.acquire(resolved);
+        ErrorOverride errOverride = getMeta().errorOverride();
+        ErrorOverride prevErr = ctx.getSchemaError();
+        int prevDepth = ctx.getSchemaErrorDepth();
+        if (errOverride != null) {
+            ctx.setSchemaError(errOverride, ctx.pathLength());
+        }
+        try {
+            Object out = executor.run(ctx, cancelCheck);
+            if (out == ParseContext.FAILED || ctx.hasIssues()) {
+                return ParseResult.failure(new ZodException(List.copyOf(ctx.issues())));
+            }
+            return ParseResult.success((T) out);
+        } finally {
+            if (errOverride != null) {
+                ctx.setSchemaError(prevErr, prevDepth);
+            }
+            ParseContextPool.release(ctx);
+        }
+    }
+
     @Override
     public List<String> fieldNames() {
         return backend.fieldNames();
@@ -418,6 +524,8 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
     private interface StructBackend<T> {
         Object parse(ParseContext ctx, Object input, UnknownKeysMode mode);
 
+        Object parseJsonStream(ParseContext ctx, String json, BooleanSupplier cancelCheck, UnknownKeysMode mode);
+
         List<String> fieldNames();
 
         AnySchema fieldSchema(String name);
@@ -430,8 +538,21 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
     private record RecordBackend<T>(
             MethodHandle constructorSpreader,
             Object[] defaultArgs,
-            List<RecordFieldBinding> bindings
+            List<RecordFieldBinding> bindings,
+            Map<String, Integer> keyIndex
     ) implements StructBackend<T> {
+
+        static <T> RecordBackend<T> of(
+                MethodHandle constructorSpreader,
+                Object[] defaultArgs,
+                List<RecordFieldBinding> bindings
+        ) {
+            Map<String, Integer> idx = new HashMap<>(bindings.size() * 2);
+            for (int i = 0; i < bindings.size(); i++) {
+                idx.put(bindings.get(i).jsonKey(), i);
+            }
+            return new RecordBackend<>(constructorSpreader, defaultArgs, bindings, Map.copyOf(idx));
+        }
 
         @Override
         public Object parse(ParseContext ctx, Object input, UnknownKeysMode mode) {
@@ -443,53 +564,23 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             }
 
             Object[] args = Arrays.copyOf(defaultArgs, defaultArgs.length);
-            Set<String> seenKeys = new LinkedHashSet<>(bindings.size());
             boolean allOk = true;
 
             for (RecordFieldBinding binding : bindings) {
                 ctx.checkCancelled();
-                seenKeys.add(binding.jsonKey());
                 boolean present = rawMap.containsKey(binding.jsonKey());
-                Node fieldNode = InternalSchemaAccess.nodeOf(binding.schema());
-                NodeKind kind = fieldNode.kind();
-
                 if (!present) {
-                    if (kind == NodeKind.OPTIONAL || kind == NodeKind.NULLISH) {
-                        args[binding.componentIndex()] = adaptAbsent(binding.adapter(), binding.componentType());
-                        continue;
-                    }
-                    if (fieldNode instanceof AbsentHandler handler) {
-                        ctx.pushKey(binding.jsonKey());
-                        Object out;
-                        try {
-                            out = handler.parseAbsent(ctx);
-                        } finally {
-                            ctx.popPath();
+                    if (!handleAbsentRecordField(ctx, binding, args)) {
+                        allOk = false;
+                        if (ctx.shouldAbort()) {
+                            break;
                         }
-                        if (out == ParseContext.FAILED) {
-                            allOk = false;
-                            if (ctx.shouldAbort()) {
-                                break;
-                            }
-                        } else {
-                            args[binding.componentIndex()] = adaptPresent(binding.adapter(), out);
-                        }
-                        continue;
-                    }
-
-                    ctx.pushKey(binding.jsonKey());
-                    ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
-                            .expected("required")
-                            .input(null));
-                    ctx.popPath();
-                    allOk = false;
-                    if (ctx.shouldAbort()) {
-                        break;
                     }
                     continue;
                 }
 
                 Object rawVal = rawMap.get(binding.jsonKey());
+                Node fieldNode = InternalSchemaAccess.nodeOf(binding.schema());
                 ctx.pushKey(binding.jsonKey());
                 Object out;
                 try {
@@ -512,17 +603,137 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             }
 
             if (mode == UnknownKeysMode.STRICT) {
-                List<String> unrecognized = collectUnrecognized(rawMap, seenKeys);
+                List<String> unrecognized = collectUnrecognized(rawMap, keyIndex);
                 if (!unrecognized.isEmpty()) {
                     ctx.addIssue(ZodIssue.builder(IssueCode.UNRECOGNIZED_KEYS).keys(unrecognized));
                     allOk = false;
                 }
             }
 
-            if (!allOk) {
+            return allOk ? instantiateRecord(args) : ParseContext.FAILED;
+        }
+
+        @Override
+        public Object parseJsonStream(
+                ParseContext ctx,
+                String json,
+                BooleanSupplier cancelCheck,
+                UnknownKeysMode mode
+        ) {
+            Object[] args = Arrays.copyOf(defaultArgs, defaultArgs.length);
+            boolean[] seen = new boolean[bindings.size()];
+            final boolean[] state = new boolean[]{true, false, false}; // [allOk, nonObject, aborted]
+            final List<String>[] unrecognizedRef = new List[]{null};
+
+            JsonDecoder.decodeObjectStream(json, cancelCheck, new JsonDecoder.ObjectStreamHandler() {
+                @Override
+                public void onField(String key, JsonDecoder.StreamValueReader reader) throws IOException {
+                    if (state[2]) {
+                        reader.skipValue();
+                        return;
+                    }
+                    ctx.checkCancelled();
+                    Integer idxObj = keyIndex.get(key);
+                    if (idxObj == null) {
+                        if (mode == UnknownKeysMode.STRICT) {
+                            if (unrecognizedRef[0] == null) {
+                                unrecognizedRef[0] = new ArrayList<>();
+                            }
+                            unrecognizedRef[0].add(key);
+                        }
+                        reader.skipValue();
+                        return;
+                    }
+                    int idx = idxObj;
+                    seen[idx] = true;
+                    RecordFieldBinding binding = bindings.get(idx);
+                    Object rawVal = reader.readValue();
+                    Node fieldNode = InternalSchemaAccess.nodeOf(binding.schema());
+                    ctx.pushKey(key);
+                    Object out;
+                    try {
+                        out = fieldNode.parse(ctx, rawVal);
+                    } finally {
+                        ctx.popPath();
+                    }
+                    if (out == ParseContext.FAILED) {
+                        state[0] = false;
+                        if (ctx.shouldAbort()) {
+                            state[2] = true;
+                        }
+                        return;
+                    }
+                    args[binding.componentIndex()] = adaptPresent(binding.adapter(), out);
+                }
+
+                @Override
+                public void onNonObject(Object value) {
+                    state[1] = true;
+                    state[0] = false;
+                    ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
+                            .expected("object")
+                            .input(value));
+                }
+            });
+
+            if (state[1]) {
                 return ParseContext.FAILED;
             }
+            boolean allOk = state[0];
+            if (!state[2]) {
+                for (int i = 0; i < bindings.size(); i++) {
+                    if (!seen[i]) {
+                        ctx.checkCancelled();
+                        if (!handleAbsentRecordField(ctx, bindings.get(i), args)) {
+                            allOk = false;
+                            if (ctx.shouldAbort()) {
+                                return ParseContext.FAILED;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!allOk && ctx.shouldAbort()) {
+                return ParseContext.FAILED;
+            }
+            if (mode == UnknownKeysMode.STRICT && unrecognizedRef[0] != null && !unrecognizedRef[0].isEmpty()) {
+                Collections.sort(unrecognizedRef[0]);
+                ctx.addIssue(ZodIssue.builder(IssueCode.UNRECOGNIZED_KEYS).keys(unrecognizedRef[0]));
+                allOk = false;
+            }
+            return allOk ? instantiateRecord(args) : ParseContext.FAILED;
+        }
 
+        private boolean handleAbsentRecordField(ParseContext ctx, RecordFieldBinding binding, Object[] args) {
+            Node fieldNode = InternalSchemaAccess.nodeOf(binding.schema());
+            NodeKind kind = fieldNode.kind();
+            if (kind == NodeKind.OPTIONAL || kind == NodeKind.NULLISH) {
+                args[binding.componentIndex()] = adaptAbsent(binding.adapter(), binding.componentType());
+                return true;
+            }
+            if (fieldNode instanceof AbsentHandler handler) {
+                ctx.pushKey(binding.jsonKey());
+                Object out;
+                try {
+                    out = handler.parseAbsent(ctx);
+                } finally {
+                    ctx.popPath();
+                }
+                if (out == ParseContext.FAILED) {
+                    return false;
+                }
+                args[binding.componentIndex()] = adaptPresent(binding.adapter(), out);
+                return true;
+            }
+            ctx.pushKey(binding.jsonKey());
+            ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
+                    .expected("required")
+                    .input(null));
+            ctx.popPath();
+            return false;
+        }
+
+        private Object instantiateRecord(Object[] args) {
             try {
                 return defaultArgs.length == 0
                         ? constructorSpreader.invokeExact()
@@ -584,7 +795,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
                 }
                 picked.add(found);
             }
-            return new RecordBackend<>(constructorSpreader, defaultArgs, List.copyOf(picked));
+            return RecordBackend.of(constructorSpreader, defaultArgs, List.copyOf(picked));
         }
 
         @Override
@@ -603,18 +814,128 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
                     kept.add(b);
                 }
             }
-            return new RecordBackend<>(constructorSpreader, defaultArgs, List.copyOf(kept));
+            return RecordBackend.of(constructorSpreader, defaultArgs, List.copyOf(kept));
         }
     }
 
     private record PojoBackend<T>(
             Supplier<T> factory,
-            List<PojoFieldBinding<T>> bindings
+            List<PojoFieldBinding<T>> bindings,
+            Map<String, Integer> keyIndex
     ) implements StructBackend<T> {
+
+        static <T> PojoBackend<T> of(Supplier<T> factory, List<PojoFieldBinding<T>> bindings) {
+            Map<String, Integer> idx = new HashMap<>(bindings.size() * 2);
+            for (int i = 0; i < bindings.size(); i++) {
+                idx.put(bindings.get(i).jsonKey(), i);
+            }
+            return new PojoBackend<>(factory, bindings, Map.copyOf(idx));
+        }
 
         @Override
         public Object parse(ParseContext ctx, Object input, UnknownKeysMode mode) {
             return parseInto(ctx, input, null, mode);
+        }
+
+        @Override
+        public Object parseJsonStream(
+                ParseContext ctx,
+                String json,
+                BooleanSupplier cancelCheck,
+                UnknownKeysMode mode
+        ) {
+            return parseJsonStream(ctx, json, cancelCheck, null, mode);
+        }
+
+        Object parseJsonStream(
+                ParseContext ctx,
+                String json,
+                BooleanSupplier cancelCheck,
+                T existingDest,
+                UnknownKeysMode mode
+        ) {
+            T dest = existingDest != null ? existingDest : factory.get();
+            boolean[] seen = new boolean[bindings.size()];
+            final boolean[] state = new boolean[]{true, false, false}; // [allOk, nonObject, aborted]
+            final List<String>[] unrecognizedRef = new List[]{null};
+
+            JsonDecoder.decodeObjectStream(json, cancelCheck, new JsonDecoder.ObjectStreamHandler() {
+                @Override
+                public void onField(String key, JsonDecoder.StreamValueReader reader) throws IOException {
+                    if (state[2]) {
+                        reader.skipValue();
+                        return;
+                    }
+                    ctx.checkCancelled();
+                    Integer idxObj = keyIndex.get(key);
+                    if (idxObj == null) {
+                        if (mode == UnknownKeysMode.STRICT) {
+                            if (unrecognizedRef[0] == null) {
+                                unrecognizedRef[0] = new ArrayList<>();
+                            }
+                            unrecognizedRef[0].add(key);
+                        }
+                        reader.skipValue();
+                        return;
+                    }
+                    int idx = idxObj;
+                    seen[idx] = true;
+                    PojoFieldBinding<T> binding = bindings.get(idx);
+                    Object rawVal = reader.readValue();
+                    Node fieldNode = InternalSchemaAccess.nodeOf(binding.schema());
+                    ctx.pushKey(key);
+                    Object out;
+                    try {
+                        out = fieldNode.parse(ctx, rawVal);
+                    } finally {
+                        ctx.popPath();
+                    }
+                    if (out == ParseContext.FAILED) {
+                        state[0] = false;
+                        if (ctx.shouldAbort()) {
+                            state[2] = true;
+                        }
+                        return;
+                    }
+                    binding.setter().accept(dest, out);
+                }
+
+                @Override
+                public void onNonObject(Object value) {
+                    state[1] = true;
+                    state[0] = false;
+                    ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
+                            .expected("object")
+                            .input(value));
+                }
+            });
+
+            if (state[1]) {
+                return ParseContext.FAILED;
+            }
+            boolean allOk = state[0];
+            if (!state[2]) {
+                for (int i = 0; i < bindings.size(); i++) {
+                    if (!seen[i]) {
+                        ctx.checkCancelled();
+                        if (!handleAbsentPojoField(ctx, bindings.get(i), dest)) {
+                            allOk = false;
+                            if (ctx.shouldAbort()) {
+                                return ParseContext.FAILED;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!allOk && ctx.shouldAbort()) {
+                return ParseContext.FAILED;
+            }
+            if (mode == UnknownKeysMode.STRICT && unrecognizedRef[0] != null && !unrecognizedRef[0].isEmpty()) {
+                Collections.sort(unrecognizedRef[0]);
+                ctx.addIssue(ZodIssue.builder(IssueCode.UNRECOGNIZED_KEYS).keys(unrecognizedRef[0]));
+                allOk = false;
+            }
+            return allOk ? dest : ParseContext.FAILED;
         }
 
         Object parseInto(ParseContext ctx, Object input, T existingDest, UnknownKeysMode mode) {
@@ -626,51 +947,23 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             }
 
             T dest = existingDest != null ? existingDest : factory.get();
-            Set<String> seenKeys = new LinkedHashSet<>(bindings.size());
             boolean allOk = true;
 
             for (PojoFieldBinding<T> binding : bindings) {
                 ctx.checkCancelled();
-                seenKeys.add(binding.jsonKey());
                 boolean present = rawMap.containsKey(binding.jsonKey());
-                Node fieldNode = InternalSchemaAccess.nodeOf(binding.schema());
-                NodeKind kind = fieldNode.kind();
-
                 if (!present) {
-                    if (kind == NodeKind.OPTIONAL || kind == NodeKind.NULLISH) {
-                        continue;
-                    }
-                    if (fieldNode instanceof AbsentHandler handler) {
-                        ctx.pushKey(binding.jsonKey());
-                        Object out;
-                        try {
-                            out = handler.parseAbsent(ctx);
-                        } finally {
-                            ctx.popPath();
+                    if (!handleAbsentPojoField(ctx, binding, dest)) {
+                        allOk = false;
+                        if (ctx.shouldAbort()) {
+                            break;
                         }
-                        if (out == ParseContext.FAILED) {
-                            allOk = false;
-                            if (ctx.shouldAbort()) {
-                                break;
-                            }
-                        } else {
-                            binding.setter().accept(dest, out);
-                        }
-                        continue;
-                    }
-                    ctx.pushKey(binding.jsonKey());
-                    ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
-                            .expected("required")
-                            .input(null));
-                    ctx.popPath();
-                    allOk = false;
-                    if (ctx.shouldAbort()) {
-                        break;
                     }
                     continue;
                 }
 
                 Object rawVal = rawMap.get(binding.jsonKey());
+                Node fieldNode = InternalSchemaAccess.nodeOf(binding.schema());
                 ctx.pushKey(binding.jsonKey());
                 Object out;
                 try {
@@ -693,7 +986,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             }
 
             if (mode == UnknownKeysMode.STRICT) {
-                List<String> unrecognized = collectUnrecognized(rawMap, seenKeys);
+                List<String> unrecognized = collectUnrecognized(rawMap, keyIndex);
                 if (!unrecognized.isEmpty()) {
                     ctx.addIssue(ZodIssue.builder(IssueCode.UNRECOGNIZED_KEYS).keys(unrecognized));
                     allOk = false;
@@ -701,6 +994,34 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
             }
 
             return allOk ? dest : ParseContext.FAILED;
+        }
+
+        private boolean handleAbsentPojoField(ParseContext ctx, PojoFieldBinding<T> binding, T dest) {
+            Node fieldNode = InternalSchemaAccess.nodeOf(binding.schema());
+            NodeKind kind = fieldNode.kind();
+            if (kind == NodeKind.OPTIONAL || kind == NodeKind.NULLISH) {
+                return true;
+            }
+            if (fieldNode instanceof AbsentHandler handler) {
+                ctx.pushKey(binding.jsonKey());
+                Object out;
+                try {
+                    out = handler.parseAbsent(ctx);
+                } finally {
+                    ctx.popPath();
+                }
+                if (out == ParseContext.FAILED) {
+                    return false;
+                }
+                binding.setter().accept(dest, out);
+                return true;
+            }
+            ctx.pushKey(binding.jsonKey());
+            ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
+                    .expected("required")
+                    .input(null));
+            ctx.popPath();
+            return false;
         }
 
         @Override
@@ -737,7 +1058,7 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
                 }
                 picked.add(found);
             }
-            return new PojoBackend<>(factory, List.copyOf(picked));
+            return PojoBackend.of(factory, List.copyOf(picked));
         }
 
         @Override
@@ -756,19 +1077,21 @@ public final class StructSchema<T> extends BaseSchema<T> implements ObjectNode {
                     kept.add(b);
                 }
             }
-            return new PojoBackend<>(factory, List.copyOf(kept));
+            return PojoBackend.of(factory, List.copyOf(kept));
         }
     }
 
-    private static List<String> collectUnrecognized(Map<?, ?> rawMap, Set<String> seenKeys) {
+    private static List<String> collectUnrecognized(Map<?, ?> rawMap, Map<String, Integer> keyIndex) {
         List<String> unrecognized = new ArrayList<>();
         for (Object keyObj : rawMap.keySet()) {
             String key = Objects.toString(keyObj, "null");
-            if (!seenKeys.contains(key)) {
+            if (!keyIndex.containsKey(key)) {
                 unrecognized.add(key);
             }
         }
-        Collections.sort(unrecognized);
+        if (!unrecognized.isEmpty()) {
+            Collections.sort(unrecognized);
+        }
         return unrecognized;
     }
 
