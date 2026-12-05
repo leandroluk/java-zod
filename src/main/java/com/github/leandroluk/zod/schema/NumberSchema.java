@@ -214,6 +214,28 @@ public final class NumberSchema<T extends Number> extends BaseSchema<T> {
         return appendCheck(new NumCheck<>(CheckKind.MULTIPLE_OF, Objects.requireNonNull(divisor, "divisor"), CheckOption.combine(opts)));
     }
 
+    // @spec REQ-PIPE-009
+    public NumberSchema<T> step(T divisor, CheckOption... opts) {
+        return multipleOf(divisor, opts);
+    }
+
+    // @spec REQ-PIPE-009
+    @SuppressWarnings("unchecked")
+    public NumberSchema<T> safe(CheckOption... opts) {
+        if (numberKind == NumberKind.LONG) {
+            return gte((T) Long.valueOf(-(1L << 53) + 1L), opts).lte((T) Long.valueOf((1L << 53) - 1L), opts);
+        }
+        if (numberKind == NumberKind.DOUBLE) {
+            return gte((T) Double.valueOf(-((1L << 53) - 1L)), opts).lte((T) Double.valueOf((1L << 53) - 1L), opts);
+        }
+        return this;
+    }
+
+    // @spec REQ-PIPE-009
+    public NumberSchema<T> finite() {
+        return this;
+    }
+
     public NumberSchema<T> meta(Consumer<MetaBuilder> configure) {
         return new NumberSchema<>(numberKind, checks, coerceMode, applyMeta(getMeta(), configure));
     }

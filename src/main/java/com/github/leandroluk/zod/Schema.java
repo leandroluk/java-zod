@@ -6,12 +6,18 @@ import com.github.leandroluk.zod.schema.DefaultSchema;
 import com.github.leandroluk.zod.schema.NullableSchema;
 import com.github.leandroluk.zod.schema.NullishSchema;
 import com.github.leandroluk.zod.schema.OptionalSchema;
+import com.github.leandroluk.zod.schema.PipeSchema;
 import com.github.leandroluk.zod.schema.PrefaultSchema;
 import com.github.leandroluk.zod.schema.ReadonlySchema;
+import com.github.leandroluk.zod.schema.RefinedSchema;
+import com.github.leandroluk.zod.schema.TransformSchema;
 import java.io.InputStream;
 import java.io.Reader;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -138,5 +144,35 @@ public interface Schema<T> extends AnySchema {
     // @spec REQ-OBJ-003
     default ReadonlySchema<T> readonly() {
         return new ReadonlySchema<>(this);
+    }
+
+    // @spec REQ-PIPE-003
+    default RefinedSchema<T> check(Function<T, List<ZodIssue>> checkFn) {
+        return new RefinedSchema<>(this).check(checkFn);
+    }
+
+    // @spec REQ-PIPE-003
+    default RefinedSchema<T> refine(Predicate<T> predicate, RefineOption... opts) {
+        return new RefinedSchema<>(this).refine(predicate, opts);
+    }
+
+    // @spec REQ-PIPE-003
+    default RefinedSchema<T> refineCtx(BiPredicate<ParseOptions, T> predicate, RefineOption... opts) {
+        return new RefinedSchema<>(this).refineCtx(predicate, opts);
+    }
+
+    // @spec REQ-PIPE-003
+    default RefinedSchema<T> superRefine(BiConsumer<T, RefineContext> inspector) {
+        return new RefinedSchema<>(this).superRefine(inspector);
+    }
+
+    // @spec REQ-PIPE-004
+    default <U> TransformSchema<T, U> transform(Function<T, U> transformer) {
+        return new TransformSchema<>(this, transformer);
+    }
+
+    // @spec REQ-PIPE-004
+    default <U> PipeSchema<T, U> pipe(Schema<U> next) {
+        return new PipeSchema<>(this, next);
     }
 }

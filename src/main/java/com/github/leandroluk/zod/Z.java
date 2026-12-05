@@ -6,9 +6,12 @@ import com.github.leandroluk.zod.schema.BigDecimalSchema;
 import com.github.leandroluk.zod.schema.BigIntSchema;
 import com.github.leandroluk.zod.schema.BooleanSchema;
 import com.github.leandroluk.zod.schema.BytesSchema;
+import com.github.leandroluk.zod.schema.CodecRecipes;
+import com.github.leandroluk.zod.schema.CodecSchema;
 import com.github.leandroluk.zod.schema.CoerceNamespace;
 import com.github.leandroluk.zod.schema.DateSchema;
 import com.github.leandroluk.zod.schema.EnumSchema;
+import com.github.leandroluk.zod.schema.ExtraSchemas;
 import com.github.leandroluk.zod.schema.IntersectionSchema;
 import com.github.leandroluk.zod.schema.IsoNamespace;
 import com.github.leandroluk.zod.schema.LazySchema;
@@ -18,6 +21,7 @@ import com.github.leandroluk.zod.schema.NeverSchema;
 import com.github.leandroluk.zod.schema.NullSchema;
 import com.github.leandroluk.zod.schema.NumberSchema;
 import com.github.leandroluk.zod.schema.ObjectSchema;
+import com.github.leandroluk.zod.schema.PreprocessSchema;
 import com.github.leandroluk.zod.schema.RecordSchema;
 import com.github.leandroluk.zod.schema.SetSchema;
 import com.github.leandroluk.zod.schema.StringFormats;
@@ -426,5 +430,98 @@ public final class Z {
     // @spec REQ-COMB-005
     public static <T> LazySchema<T> lazy(Supplier<Schema<T>> supplier) {
         return new LazySchema<>(supplier);
+    }
+
+    // --- Refine Options, Pipelines & Codecs ---
+
+    public static RefineOption refineMessage(String message) {
+        return RefineOption.message(message);
+    }
+
+    public static RefineOption refineMessageFn(Function<ZodIssue, String> fn) {
+        return RefineOption.messageFn(fn);
+    }
+
+    public static RefineOption refineCode(IssueCode code) {
+        return RefineOption.code(code);
+    }
+
+    public static RefineOption refinePath(PathSegment... path) {
+        return RefineOption.path(path);
+    }
+
+    public static RefineOption refinePath(String... propertyKeys) {
+        return RefineOption.path(propertyKeys);
+    }
+
+    public static RefineOption refineAbort(boolean abort) {
+        return RefineOption.abort(abort);
+    }
+
+    // @spec REQ-PIPE-004
+    public static <T> PreprocessSchema<T> preprocess(Function<Object, Object> fn, Schema<T> schema) {
+        return new PreprocessSchema<>(fn, schema);
+    }
+
+    // @spec REQ-PIPE-005
+    public static <A, B> CodecSchema<A, B> codec(
+            Schema<A> inSchema,
+            Schema<B> outSchema,
+            Function<A, B> decode,
+            Function<B, A> encode
+    ) {
+        return new CodecSchema<>(inSchema, outSchema, decode, encode);
+    }
+
+    // @spec REQ-PIPE-009
+    public static <A, B> CodecSchema<B, A> invertCodec(CodecSchema<A, B> codec) {
+        return codec.invert();
+    }
+
+    // @spec REQ-PIPE-006
+    public static CodecSchema<String, Boolean> stringBool() {
+        return CodecRecipes.stringBool(StringBoolOptions.DEFAULT);
+    }
+
+    // @spec REQ-PIPE-006
+    public static CodecSchema<String, Boolean> stringBool(StringBoolOptions options) {
+        return CodecRecipes.stringBool(options);
+    }
+
+    // @spec REQ-PIPE-008
+    public static CodecRecipes codecs() {
+        return CodecRecipes.INSTANCE;
+    }
+
+    // --- Extras ---
+
+    // @spec REQ-PIPE-009
+    public static <T> ExtraSchemas.CustomSchema<T> custom(Class<T> type, Predicate<Object> predicate) {
+        return new ExtraSchemas.CustomSchema<>(type, predicate, "Invalid input");
+    }
+
+    // @spec REQ-PIPE-009
+    public static <T> ExtraSchemas.CustomSchema<T> custom(Class<T> type, Predicate<Object> predicate, String message) {
+        return new ExtraSchemas.CustomSchema<>(type, predicate, message);
+    }
+
+    // @spec REQ-PIPE-009
+    public static ExtraSchemas.NanSchema nan() {
+        return new ExtraSchemas.NanSchema();
+    }
+
+    // @spec REQ-PIPE-009
+    public static ExtraSchemas.JsonValueSchema json() {
+        return new ExtraSchemas.JsonValueSchema();
+    }
+
+    // @spec REQ-PIPE-009
+    public static ExtraSchemas.SuccessSchema success(Schema<?> inner) {
+        return new ExtraSchemas.SuccessSchema(inner);
+    }
+
+    // @spec REQ-PIPE-009
+    public static StringSchema templateLiteral(Object... parts) {
+        return ExtraSchemas.templateLiteral(parts);
     }
 }
