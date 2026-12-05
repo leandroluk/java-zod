@@ -216,6 +216,16 @@ public final class ParseContext {
         this.checkErr = checkErr;
     }
 
+    public int beginCheck(ErrorOverride override) {
+        this.checkErr = override;
+        return this.issues.size();
+    }
+
+    public boolean endCheck(int issueStart, ErrorOverride override) {
+        this.checkErr = null;
+        return override != null && override.abort() && this.issues.size() > issueStart;
+    }
+
     private String resolveCustomMessage(ZodIssue issue) {
         if (checkErr != null) {
             String msg = checkErr.resolve(issue);

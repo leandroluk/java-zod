@@ -1,11 +1,12 @@
 # Project State
 
 ## Current Work
-- **Active Feature:** `02-primitives-formats-coercion` (`M2-primitives`) — ready for Specify
-- **Phase:** Milestone 1 complete
+- **Active Feature:** `03-enums-collections` (`M3-enums-collections`) — ready for Specify
+- **Phase:** Milestone 2 complete
 - **Target Toolchain:** Java 21 LTS (zero runtime dependencies, Maven Wrapper, JUnit 5, Lefthook)
 
 ## Recent Progress (Last 10)
+- [2026-12-05] Milestone 2 (`02-primitives-formats-coercion`) complete: primitives, `StringSchema` checks/transforms/`normalize`, 20+ formats, `Z.iso()`, `NumberSchema<T>` (`int8`..`int64`, `float32`/`float64`), `BigIntSchema`, `BigDecimalSchema`, `Z.coerce()`. Gate: 28/28 unit + 4/4 integration pass. [REQ-PRIM-001..009]
 - [2026-12-05] Milestone 1 (`01-core-error-i18n`) complete: `Node` engine, `ParseContextPool`, `Schema<T>`, `ParseResult<T>`, `JsonDecoder`, `Option`/`Nullable`, `ZodIssue`/`ZodException` + formatters, `en`/`pt-BR`/`es` i18n, `Meta`/`MetaBuilder`, `ParseOptions`, `ZodConfig`. Gate: 18/18 unit + 3/3 integration pass. [REQ-CORE-001..017]
 - [2026-12-05] Initialized `java-zod` repository at `c:\dev\github.com\leandroluk\java-zod` with Java 21 Maven Wrapper, `pom.xml` (zero runtime dependencies), `lefthook.yml`, `.specs/` baseline adapted from `leandroluk/golang-zod`, and smoke tests.
 
@@ -19,5 +20,6 @@
 
 ## Todos
 - [x] Specify, design, and implement `01-core-error-i18n` (`M1-foundation`)
-- [ ] Specify, design, and implement `02-primitives-formats-coercion` (`M2-primitives`)
-- [ ] Implement `03-enums-collections` through `09-optimizations` and `docs/`
+- [x] Specify, design, and implement `02-primitives-formats-coercion` (`M2-primitives`)
+- [ ] Specify, design, and implement `03-enums-collections` (`M3-enums-collections`)
+- [ ] Implement `04-objects-records` through `09-optimizations` and `docs/`

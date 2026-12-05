@@ -1,5 +1,21 @@
 package com.github.leandroluk.zod;
 
+import com.github.leandroluk.zod.schema.AnyPrimitiveSchema;
+import com.github.leandroluk.zod.schema.BigDecimalSchema;
+import com.github.leandroluk.zod.schema.BigIntSchema;
+import com.github.leandroluk.zod.schema.BooleanSchema;
+import com.github.leandroluk.zod.schema.BytesSchema;
+import com.github.leandroluk.zod.schema.CoerceNamespace;
+import com.github.leandroluk.zod.schema.DateSchema;
+import com.github.leandroluk.zod.schema.IsoNamespace;
+import com.github.leandroluk.zod.schema.LiteralSchema;
+import com.github.leandroluk.zod.schema.NeverSchema;
+import com.github.leandroluk.zod.schema.NullSchema;
+import com.github.leandroluk.zod.schema.NumberSchema;
+import com.github.leandroluk.zod.schema.StringFormats;
+import com.github.leandroluk.zod.schema.StringSchema;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -9,6 +25,14 @@ import java.util.function.Supplier;
 // @spec REQ-CORE-013
 // @spec REQ-CORE-014
 // @spec REQ-CORE-016
+// @spec REQ-PRIM-001
+// @spec REQ-PRIM-002
+// @spec REQ-PRIM-003
+// @spec REQ-PRIM-004
+// @spec REQ-PRIM-005
+// @spec REQ-PRIM-006
+// @spec REQ-PRIM-007
+// @spec REQ-PRIM-008
 public final class Z {
     private Z() {}
 
@@ -16,38 +40,266 @@ public final class Z {
         return "0.1.0-SNAPSHOT";
     }
 
-    // @spec REQ-CORE-016
+    // --- Configuration & i18n ---
+
     public static ZodConfig config() {
         return ZodConfig.INSTANCE;
     }
 
-    // @spec REQ-CORE-009
     public static void setLocale(Locale locale) {
         Locales.setGlobal(locale);
     }
 
-    // @spec REQ-CORE-009
     public static Locale getLocale() {
         return Locales.getGlobal();
     }
 
-    // @spec REQ-CORE-014
     public static void registerLocale(String tag, Locale locale) {
         Locales.register(tag, locale);
     }
 
-    // @spec REQ-CORE-013
     public static Locale resolveLocale(String tagOrAcceptLanguage) {
         return Locales.resolve(tagOrAcceptLanguage);
     }
 
-    // @spec REQ-CORE-014
     public static <T> T withLocale(String tagOrAcceptLanguage, Supplier<T> action) {
         return Locales.withLocale(tagOrAcceptLanguage, action);
     }
 
-    // @spec REQ-CORE-014
     public static void withLocale(String tagOrAcceptLanguage, Runnable action) {
         Locales.withLocale(tagOrAcceptLanguage, action);
+    }
+
+    // --- Check options ---
+
+    public static CheckOption message(String message) {
+        return CheckOption.message(message);
+    }
+
+    public static CheckOption messageFn(Function<ZodIssue, String> fn) {
+        return CheckOption.messageFn(fn);
+    }
+
+    public static CheckOption abort(boolean abort) {
+        return CheckOption.abort(abort);
+    }
+
+    // --- Primitives ---
+
+    public static StringSchema string() {
+        return new StringSchema();
+    }
+
+    public static BooleanSchema bool() {
+        return new BooleanSchema();
+    }
+
+    public static NullSchema nullValue() {
+        return new NullSchema();
+    }
+
+    public static NullSchema nullSchema() {
+        return new NullSchema();
+    }
+
+    public static AnyPrimitiveSchema any() {
+        return new AnyPrimitiveSchema();
+    }
+
+    public static AnyPrimitiveSchema unknown() {
+        return new AnyPrimitiveSchema();
+    }
+
+    public static NeverSchema never() {
+        return new NeverSchema();
+    }
+
+    public static DateSchema date() {
+        return new DateSchema();
+    }
+
+    public static BytesSchema bytes() {
+        return new BytesSchema();
+    }
+
+    @SafeVarargs
+    public static <T> LiteralSchema<T> literal(T... values) {
+        return new LiteralSchema<>(values);
+    }
+
+    // --- Numbers ---
+
+    public static NumberSchema<Double> number() {
+        return NumberSchema.number();
+    }
+
+    public static NumberSchema<Double> float64() {
+        return NumberSchema.float64();
+    }
+
+    public static NumberSchema<Float> float32() {
+        return NumberSchema.float32();
+    }
+
+    public static NumberSchema<Byte> int8() {
+        return NumberSchema.int8();
+    }
+
+    public static NumberSchema<Short> int16() {
+        return NumberSchema.int16();
+    }
+
+    public static NumberSchema<Integer> int32() {
+        return NumberSchema.int32();
+    }
+
+    public static NumberSchema<Integer> integer() {
+        return NumberSchema.int32();
+    }
+
+    public static NumberSchema<Long> int64() {
+        return NumberSchema.int64();
+    }
+
+    public static BigIntSchema bigInt() {
+        return new BigIntSchema();
+    }
+
+    public static BigDecimalSchema bigDecimal() {
+        return new BigDecimalSchema();
+    }
+
+    // --- String Formats & ISO ---
+
+    public static StringSchema uuid() {
+        return StringFormats.uuid();
+    }
+
+    public static StringSchema uuidv4() {
+        return StringFormats.uuidv4();
+    }
+
+    public static StringSchema uuidv6() {
+        return StringFormats.uuidv6();
+    }
+
+    public static StringSchema uuidv7() {
+        return StringFormats.uuidv7();
+    }
+
+    public static StringSchema guid() {
+        return StringFormats.guid();
+    }
+
+    public static StringSchema ulid() {
+        return StringFormats.ulid();
+    }
+
+    public static StringSchema nanoid() {
+        return StringFormats.nanoid();
+    }
+
+    public static StringSchema cuid() {
+        return StringFormats.cuid();
+    }
+
+    public static StringSchema cuid2() {
+        return StringFormats.cuid2();
+    }
+
+    public static StringSchema xid() {
+        return StringFormats.xid();
+    }
+
+    public static StringSchema ksuid() {
+        return StringFormats.ksuid();
+    }
+
+    public static StringSchema email() {
+        return StringFormats.email();
+    }
+
+    public static StringSchema url() {
+        return StringFormats.url();
+    }
+
+    public static StringSchema httpUrl() {
+        return StringFormats.httpUrl();
+    }
+
+    public static StringSchema hostname() {
+        return StringFormats.hostname();
+    }
+
+    public static StringSchema ipv4() {
+        return StringFormats.ipv4();
+    }
+
+    public static StringSchema ipv6() {
+        return StringFormats.ipv6();
+    }
+
+    public static StringSchema mac() {
+        return StringFormats.mac();
+    }
+
+    public static StringSchema cidrv4() {
+        return StringFormats.cidrv4();
+    }
+
+    public static StringSchema cidrv6() {
+        return StringFormats.cidrv6();
+    }
+
+    public static StringSchema base64() {
+        return StringFormats.base64();
+    }
+
+    public static StringSchema base64Url() {
+        return StringFormats.base64Url();
+    }
+
+    public static StringSchema hex() {
+        return StringFormats.hex();
+    }
+
+    public static StringSchema jwt() {
+        return StringFormats.jwt();
+    }
+
+    public static StringSchema emoji() {
+        return StringFormats.emoji();
+    }
+
+    public static StringSchema e164() {
+        return StringFormats.e164();
+    }
+
+    public static StringSchema creditCard() {
+        return StringFormats.creditCard();
+    }
+
+    public static StringSchema iban() {
+        return StringFormats.iban();
+    }
+
+    public static StringSchema currencyCode() {
+        return StringFormats.currencyCode();
+    }
+
+    public static StringSchema hash(HashAlgorithm alg, HashEncoding... enc) {
+        return StringFormats.hash(alg, enc);
+    }
+
+    public static StringSchema stringFormat(String name, Predicate<String> check) {
+        return StringFormats.stringFormat(name, check);
+    }
+
+    public static IsoNamespace iso() {
+        return IsoNamespace.INSTANCE;
+    }
+
+    public static CoerceNamespace coerce() {
+        return CoerceNamespace.INSTANCE;
     }
 }
