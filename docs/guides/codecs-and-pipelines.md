@@ -59,7 +59,7 @@ String encoded = isoDateCodec.encode(decoded); // "2026-12-05T12:00:00Z"
 
 ---
 
-## Built-in Recipes (`Z.stringBool()` & `Z.codecs()`) {#zstringbool}
+## Built-in Recipes
 
 - `Z.stringBool()` / `Z.stringBool(StringBoolOptions)`: parses `"true"/"yes"/"on"/"y"/"1"` -> `true` and `"false"/"no"/"off"/"n"/"0"` -> `false`, encoding booleans cleanly back to strings.
 - `Z.codecs().stringInt()` / `Z.codecs().stringNumber()`

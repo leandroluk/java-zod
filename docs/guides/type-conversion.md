@@ -20,7 +20,7 @@ Unlike JavaScript truthiness traps, `java-zod` coercion follows explicit, predic
 | `Z.coerce().date()` | `Instant`, `Date`, epoch millis (`Number`), ISO-8601 `String` | `Instant` |
 
 > [!TIP]
-> For rich environment/query-param boolean flags (`"yes"`, `"on"`, `"disabled"`, `"0"`), prefer [`Z.stringBool()`](codecs-and-pipelines.md#zstringbool) over `Z.coerce().bool()`.
+> For rich environment/query-param boolean flags (`"yes"`, `"on"`, `"disabled"`, `"0"`), prefer [`Z.stringBool()`](codecs-and-pipelines.md#built-in-recipes) over `Z.coerce().bool()`.
 
 ---
 

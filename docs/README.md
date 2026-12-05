@@ -75,7 +75,7 @@ Map<String, Object> parsed = payloadSchema.parse(Map.of(
 
 ---
 
-## Zero-Reflect Runtime & Benchmarks {#zero-reflect-runtime}
+## Zero-Reflect Runtime
 
 Measured with `OptimizationBenchmarkIntegrationTest` on Java 21 LTS (20,000 iterations after 3,000 warmup iterations):
 
