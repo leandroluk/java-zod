@@ -48,7 +48,7 @@ class I18nTest {
         Locale customFr = new Locale() {
             @Override
             public String tag() {
-                return "fr";
+                return "qq";
             }
 
             @Override
@@ -56,8 +56,8 @@ class I18nTest {
                 return "FR:" + issue.code().wireValue();
             }
         };
-        Z.registerLocale("fr-FR", customFr);
-        assertSame(customFr, Z.resolveLocale("fr-CA;q=0.9, en;q=0.5"));
+        Z.registerLocale("qq-FR", customFr);
+        assertSame(customFr, Z.resolveLocale("qq-CA;q=0.9, en;q=0.5"));
     }
 
     // @spec REQ-CORE-013
