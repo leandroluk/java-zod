@@ -1,5 +1,6 @@
 package com.github.leandroluk.zod;
 
+import com.github.leandroluk.zod.schema.ArraySchema;
 import java.io.InputStream;
 import java.io.Reader;
 
@@ -73,4 +74,9 @@ public interface Schema<T> extends AnySchema {
 
     @Override
     Meta getMeta();
+
+    // @spec REQ-COLL-002
+    default ArraySchema<T> array() {
+        return new ArraySchema<>(this);
+    }
 }

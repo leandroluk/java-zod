@@ -1,19 +1,25 @@
 package com.github.leandroluk.zod;
 
 import com.github.leandroluk.zod.schema.AnyPrimitiveSchema;
+import com.github.leandroluk.zod.schema.ArraySchema;
 import com.github.leandroluk.zod.schema.BigDecimalSchema;
 import com.github.leandroluk.zod.schema.BigIntSchema;
 import com.github.leandroluk.zod.schema.BooleanSchema;
 import com.github.leandroluk.zod.schema.BytesSchema;
 import com.github.leandroluk.zod.schema.CoerceNamespace;
 import com.github.leandroluk.zod.schema.DateSchema;
+import com.github.leandroluk.zod.schema.EnumSchema;
 import com.github.leandroluk.zod.schema.IsoNamespace;
 import com.github.leandroluk.zod.schema.LiteralSchema;
+import com.github.leandroluk.zod.schema.MapSchema;
 import com.github.leandroluk.zod.schema.NeverSchema;
 import com.github.leandroluk.zod.schema.NullSchema;
 import com.github.leandroluk.zod.schema.NumberSchema;
+import com.github.leandroluk.zod.schema.SetSchema;
 import com.github.leandroluk.zod.schema.StringFormats;
 import com.github.leandroluk.zod.schema.StringSchema;
+import com.github.leandroluk.zod.schema.TupleSchema;
+import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -301,5 +307,42 @@ public final class Z {
 
     public static CoerceNamespace coerce() {
         return CoerceNamespace.INSTANCE;
+    }
+
+    // --- Enums & Collections ---
+
+    // @spec REQ-COLL-001
+    public static EnumSchema<String> enumeration(String... values) {
+        return EnumSchema.ofStrings(values);
+    }
+
+    // @spec REQ-COLL-001
+    public static EnumSchema<String> enumeration(List<String> values) {
+        return EnumSchema.ofStrings(values);
+    }
+
+    // @spec REQ-COLL-001
+    public static <E extends Enum<E>> EnumSchema<E> enumeration(Class<E> enumClass) {
+        return EnumSchema.ofEnum(enumClass);
+    }
+
+    // @spec REQ-COLL-002
+    public static <T> ArraySchema<T> array(Schema<T> element) {
+        return new ArraySchema<>(element);
+    }
+
+    // @spec REQ-COLL-003
+    public static TupleSchema tuple(AnySchema... items) {
+        return new TupleSchema(items);
+    }
+
+    // @spec REQ-COLL-004
+    public static <T> SetSchema<T> set(Schema<T> element) {
+        return new SetSchema<>(element);
+    }
+
+    // @spec REQ-COLL-005
+    public static <K, V> MapSchema<K, V> map(Schema<K> keySchema, Schema<V> valueSchema) {
+        return new MapSchema<>(keySchema, valueSchema);
     }
 }
