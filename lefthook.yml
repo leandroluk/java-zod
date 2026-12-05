@@ -1,0 +1,7 @@
+pre-commit:
+  parallel: false
+  commands:
+    unit-tests:
+      run: ./mvnw test "-Dtest=*Test,!*IntegrationTest"
+    integration-tests:
+      run: ./mvnw test "-Dtest=*IntegrationTest"
