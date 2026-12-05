@@ -14,6 +14,14 @@
 
     <url>https://github.com/leandroluk/java-zod</url>
 
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
     <scm>
         <connection>scm:git:https://github.com/leandroluk/java-zod.git</connection>
         <developerConnection>scm:git:git@github.com:leandroluk/java-zod.git</developerConnection>

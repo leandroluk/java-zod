@@ -104,3 +104,7 @@ Serve docs locally with Docsify:
 ```bash
 npx docsify-cli serve docs
 ```
+
+## License
+
+[MIT](LICENSE)
