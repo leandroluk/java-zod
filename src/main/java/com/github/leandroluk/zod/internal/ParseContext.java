@@ -115,9 +115,9 @@ public final class ParseContext {
             if (segment instanceof PathSegment.Index idx) {
                 inlineIsIndex[pathLen] = true;
                 inlineIndices[pathLen] = idx.index();
-            } else if (segment instanceof PathSegment.Property prop) {
+            } else {
                 inlineIsIndex[pathLen] = false;
-                inlineKeys[pathLen] = prop.key();
+                inlineKeys[pathLen] = segment.key();
             }
             pathLen++;
             return;
@@ -165,7 +165,7 @@ public final class ParseContext {
         }
         if (issue.message().isEmpty()) {
             String custom = resolveCustomMessage(issue);
-            String finalMsg = (custom != null && !custom.isEmpty()) ? custom : locale.formatMessage(issue);
+            String finalMsg = !custom.isEmpty() ? custom : locale.formatMessage(issue);
             issue = issue.withMessage(finalMsg);
         }
         issues.add(issue);
@@ -209,14 +209,6 @@ public final class ParseContext {
         if (options != null && options.isCancelledNow()) {
             throw new ZodCancelledException(options.cancellationReason());
         }
-    }
-
-    public ErrorOverride pushSchemaError(ErrorOverride override) {
-        ErrorOverride prev = this.schemaErr;
-        int prevDepth = this.schemaErrDepth;
-        this.schemaErr = override;
-        this.schemaErrDepth = this.pathLen;
-        return new ErrorOverrideMarker(prev, prevDepth).prev();
     }
 
     public ErrorOverride getSchemaError() {
@@ -278,6 +270,4 @@ public final class ParseContext {
         }
         return "";
     }
-
-    private record ErrorOverrideMarker(ErrorOverride prev, int prevDepth) {}
 }

@@ -82,8 +82,8 @@ public class ZodException extends RuntimeException {
         if (head instanceof PathSegment.Index idx) {
             MutableTreeNode child = node.items.computeIfAbsent(idx.index(), k -> new MutableTreeNode());
             insertTreeNode(child, path, offset + 1, message);
-        } else if (head instanceof PathSegment.Property prop) {
-            MutableTreeNode child = node.properties.computeIfAbsent(prop.key(), k -> new MutableTreeNode());
+        } else {
+            MutableTreeNode child = node.properties.computeIfAbsent(head.key(), k -> new MutableTreeNode());
             insertTreeNode(child, path, offset + 1, message);
         }
     }

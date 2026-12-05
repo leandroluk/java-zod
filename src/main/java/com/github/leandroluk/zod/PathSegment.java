@@ -22,7 +22,7 @@ public sealed interface PathSegment permits PathSegment.Property, PathSegment.In
     }
 
     default String key() {
-        return this instanceof Property p ? p.key() : "";
+        return "";
     }
 
     default int indexValue() {
@@ -38,11 +38,11 @@ public sealed interface PathSegment permits PathSegment.Property, PathSegment.In
             PathSegment seg = path.get(i);
             if (seg instanceof Index idx) {
                 sb.append('[').append(idx.index()).append(']');
-            } else if (seg instanceof Property prop) {
+            } else {
                 if (i > 0) {
                     sb.append('.');
                 }
-                sb.append(prop.key());
+                sb.append(seg.key());
             }
         }
         return sb.toString();
