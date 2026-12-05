@@ -27,7 +27,7 @@ public interface SerializableAccessor<T, F> extends Serializable {
         Objects.requireNonNull(accessor, "accessor");
         SerializedLambda lambda = resolveSerializedLambda(accessor);
         String implName = lambda.getImplMethodName();
-        if (implName == null || implName.startsWith("lambda$")) {
+        if (implName.startsWith("lambda$")) {
             throw new IllegalArgumentException(
                     "Z.struct requires a direct method reference (e.g. "
                             + expectedOwner.getSimpleName()
@@ -37,7 +37,7 @@ public interface SerializableAccessor<T, F> extends Serializable {
         }
         String expectedInternal = expectedOwner.getName().replace('.', '/');
         String implClass = lambda.getImplClass();
-        if (implClass != null && !implClass.equals(expectedInternal)) {
+        if (!implClass.equals(expectedInternal)) {
             throw new IllegalArgumentException(
                     "Accessor method reference belongs to "
                             + implClass.replace('/', '.')

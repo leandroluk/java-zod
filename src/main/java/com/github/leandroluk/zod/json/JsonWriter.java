@@ -100,7 +100,7 @@ public final class JsonWriter {
     }
 
     private static String formatDouble(double d) {
-        if (d == Math.rint(d) && !Double.isInfinite(d) && Math.abs(d) < 9e15) {
+        if (d == Math.rint(d) &&Math.abs(d) < 9e15) {
             return Long.toString((long) d);
         }
         return Double.toString(d);

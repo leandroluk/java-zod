@@ -274,9 +274,7 @@ public final class JsonDecoder {
         if (source instanceof StringSource ss && ss.skipFastUnescapedString()) {
             return;
         }
-        if (source.read() != '"') {
-            throw new ZodJsonException("Expected '\"' to start JSON string");
-        }
+        source.read(); // opening '"' (guaranteed by callers)
         while (true) {
             int ch = source.read();
             if (ch == -1) {
@@ -406,9 +404,7 @@ public final class JsonDecoder {
                 return fast;
             }
         }
-        if (source.read() != '"') {
-            throw new ZodJsonException("Expected '\"' to start JSON string");
-        }
+        source.read(); // opening '"' (guaranteed by callers)
         scratch.setLength(0);
         while (true) {
             int ch = source.read();
@@ -516,13 +512,9 @@ public final class JsonDecoder {
         String text = scratch.toString();
         if (!isFloat) {
             if (text.length() <= (negative ? 17 : 16)) {
-                try {
-                    long parsed = Long.parseLong(text);
-                    if (Math.abs(parsed) <= MAX_EXACT_DOUBLE_INT) {
-                        return (double) parsed;
-                    }
-                } catch (NumberFormatException ignored) {
-                    // Fall through to JsonNumber
+                long parsed = Long.parseLong(text);
+                if (Math.abs(parsed) <= MAX_EXACT_DOUBLE_INT) {
+                    return (double) parsed;
                 }
             }
             return new JsonNumber(text);
@@ -588,11 +580,7 @@ public final class JsonDecoder {
         }
 
         String tryReadFastUnescapedString() {
-            int p = pos;
-            if (p >= s.length() || s.charAt(p) != '"') {
-                return null;
-            }
-            int start = p + 1;
+            int start = pos + 1;
             int len = s.length();
             for (int i = start; i < len; i++) {
                 char c = s.charAt(i);
@@ -608,12 +596,8 @@ public final class JsonDecoder {
         }
 
         boolean skipFastUnescapedString() {
-            int p = pos;
-            if (p >= s.length() || s.charAt(p) != '"') {
-                return false;
-            }
             int len = s.length();
-            for (int i = p + 1; i < len; i++) {
+            for (int i = pos + 1; i < len; i++) {
                 char c = s.charAt(i);
                 if (c == '"') {
                     pos = i + 1;

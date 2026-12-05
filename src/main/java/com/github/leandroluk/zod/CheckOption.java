@@ -34,8 +34,8 @@ public sealed interface CheckOption permits CheckOption.MessageOption, CheckOpti
                 message = m.message();
             } else if (opt instanceof MessageFnOption f) {
                 fn = f.fn();
-            } else if (opt instanceof AbortOption a) {
-                abort = a.abort();
+            } else {
+                abort = ((AbortOption) opt).abort();
             }
         }
         return new ErrorOverride(message, fn, abort);

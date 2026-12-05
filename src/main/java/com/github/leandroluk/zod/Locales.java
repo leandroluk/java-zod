@@ -109,7 +109,7 @@ public final class Locales {
                 return byPrefix;
             }
             for (Map.Entry<String, Locale> entry : REGISTRY.entrySet()) {
-                if (entry.getKey().startsWith(prefix + "-") || entry.getKey().equals(prefix)) {
+                if (entry.getKey().startsWith(prefix + "-")) {
                     return entry.getValue();
                 }
             }
@@ -134,8 +134,7 @@ public final class Locales {
         if (scoped != null) {
             return scoped;
         }
-        Locale global = GLOBAL_LOCALE.get();
-        return global != null ? global : EN;
+        return GLOBAL_LOCALE.get();
     }
 
     // @spec REQ-CORE-014
