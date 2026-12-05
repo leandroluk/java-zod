@@ -14,6 +14,7 @@ import io.github.leandroluk.zod.internal.ParseContext;
 import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -161,7 +162,7 @@ public final class ArraySchema<T> extends BaseSchema<List<T>> {
                 result.add((T) parsed);
             }
 
-            return allOk ? List.copyOf(result) : ParseContext.FAILED;
+            return allOk ? Collections.unmodifiableList(result) : ParseContext.FAILED;
         }
 
         private static List<?> toList(Object input) {

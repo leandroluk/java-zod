@@ -36,6 +36,11 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
     @FunctionalInterface
     public interface RefinementStep<T> {
         boolean apply(ParseContext ctx, T value);
+
+        /** Whether a failure of this step stops the remaining steps (Zod {@code abort: true}). */
+        default boolean abortOnFailure() {
+            return false;
+        }
     }
 
     private final Schema<T> inner;
@@ -118,6 +123,7 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
         Function<ZodIssue, String> messageFn = null;
         IssueCode code = IssueCode.CUSTOM;
         List<PathSegment> customPath = List.of();
+        boolean abort = false;
 
         if (opts != null) {
             for (RefineOption opt : opts) {
@@ -129,6 +135,8 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
                     code = c.code();
                 } else if (opt instanceof RefineOption.Path p) {
                     customPath = p.path();
+                } else if (opt instanceof RefineOption.Abort a) {
+                    abort = a.abort();
                 }
             }
         }
@@ -138,7 +146,7 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
         final IssueCode finalCode = code;
         final List<PathSegment> finalPath = customPath;
 
-        return (ctx, val) -> {
+        RefinementStep<T> step = (ctx, val) -> {
             ctx.checkCancelled();
             if (!predicate.test(ctx.options(), val)) {
                 for (PathSegment seg : finalPath) {
@@ -166,6 +174,19 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
             }
             return true;
         };
+        return abort ? new AbortingStep<>(step) : step;
+    }
+
+    private record AbortingStep<T>(RefinementStep<T> delegate) implements RefinementStep<T> {
+        @Override
+        public boolean apply(ParseContext ctx, T value) {
+            return delegate.apply(ctx, value);
+        }
+
+        @Override
+        public boolean abortOnFailure() {
+            return true;
+        }
     }
 
     private record RefinedNode<T>(Schema<T> inner, List<RefinementStep<T>> steps) implements UnwrappingNode {
@@ -180,7 +201,7 @@ public final class RefinedSchema<T> extends BaseSchema<T> {
             T typed = (T) out;
             for (RefinementStep<T> step : steps) {
                 ctx.checkCancelled();
-                if (!step.apply(ctx, typed) && ctx.shouldAbort()) {
+                if (!step.apply(ctx, typed) && (step.abortOnFailure() || ctx.shouldAbort())) {
                     return ParseContext.FAILED;
                 }
             }

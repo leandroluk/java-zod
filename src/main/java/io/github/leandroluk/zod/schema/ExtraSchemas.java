@@ -39,10 +39,10 @@ public final class ExtraSchemas {
             super(new CustomNode<>(
                     Objects.requireNonNull(type, "type"),
                     Objects.requireNonNull(predicate, "predicate"),
-                    message == null ? "Invalid input" : message), meta);
+                    message), meta);
             this.type = type;
             this.predicate = predicate;
-            this.message = message == null ? "Invalid input" : message;
+            this.message = message;
         }
 
         public CustomSchema<T> meta(Consumer<MetaBuilder> configure) {
@@ -63,7 +63,11 @@ public final class ExtraSchemas {
             @Override
             public Object parse(ParseContext ctx, Object input) {
                 if (!type.isInstance(input) || !predicate.test(input)) {
-                    ctx.addIssue(ZodIssue.builder(IssueCode.CUSTOM).message(message).input(input));
+                    ZodIssue.Builder b = ZodIssue.builder(IssueCode.CUSTOM).input(input);
+                    if (message != null && !message.isEmpty()) {
+                        b.message(message);
+                    }
+                    ctx.addIssue(b);
                     return ParseContext.FAILED;
                 }
                 return type.cast(input);

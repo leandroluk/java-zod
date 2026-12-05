@@ -500,7 +500,7 @@ public final class Z {
 
     // @spec REQ-PIPE-009
     public static <T> ExtraSchemas.CustomSchema<T> custom(Class<T> type, Predicate<Object> predicate) {
-        return new ExtraSchemas.CustomSchema<>(type, predicate, "Invalid input");
+        return new ExtraSchemas.CustomSchema<>(type, predicate, null);
     }
 
     // @spec REQ-PIPE-009

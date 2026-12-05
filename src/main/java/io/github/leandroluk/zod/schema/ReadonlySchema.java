@@ -11,12 +11,22 @@ import io.github.leandroluk.zod.internal.InternalSchemaAccess;
 import io.github.leandroluk.zod.internal.NodeKind;
 import io.github.leandroluk.zod.internal.ParseContext;
 import io.github.leandroluk.zod.internal.UnwrappingNode;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Wrapper schema marking metadata {@code readOnly = true} for exporters.
+ * Wrapper schema equivalent to Zod v4 {@code .readonly()}: marks metadata {@code readOnly = true} for exporters
+ * and freezes the parsed result. Lists, sets and maps (recursively, including nested ones) are returned as
+ * unmodifiable copies; null elements are preserved. Java arrays, records and POJOs cannot be frozen beyond their
+ * own immutability and are returned as parsed.
  *
  * @param <T> inner output type
  */
@@ -52,7 +62,33 @@ public final class ReadonlySchema<T> extends BaseSchema<T> {
     private record ReadonlyNode<T>(Schema<T> inner) implements UnwrappingNode {
         @Override
         public Object parse(ParseContext ctx, Object input) {
-            return InternalSchemaAccess.nodeOf(inner).parse(ctx, input);
+            Object out = InternalSchemaAccess.nodeOf(inner).parse(ctx, input);
+            return out == ParseContext.FAILED ? out : freeze(out);
+        }
+
+        private static Object freeze(Object value) {
+            if (value instanceof List<?> list) {
+                List<Object> copy = new ArrayList<>(list.size());
+                for (Object e : list) {
+                    copy.add(freeze(e));
+                }
+                return Collections.unmodifiableList(copy);
+            }
+            if (value instanceof Set<?> set) {
+                Set<Object> copy = new LinkedHashSet<>();
+                for (Object e : set) {
+                    copy.add(freeze(e));
+                }
+                return Collections.unmodifiableSet(copy);
+            }
+            if (value instanceof Map<?, ?> map) {
+                Map<Object, Object> copy = new LinkedHashMap<>();
+                for (Map.Entry<?, ?> e : map.entrySet()) {
+                    copy.put(freeze(e.getKey()), freeze(e.getValue()));
+                }
+                return Collections.unmodifiableMap(copy);
+            }
+            return value;
         }
 
         @Override
