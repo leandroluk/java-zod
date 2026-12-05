@@ -6,3 +6,4 @@ target/
 .specs/.index/
 .specs/.cache/
 .specs/.memory/
+.specs/.memory/notes/

@@ -10,7 +10,7 @@
 
 ## Recent Decisions (Last 15)
 - [2026-12-05] Adopted `com.github.leandroluk:java-zod` with JDK 21 standard library only (no runtime third-party dependencies).
-- [2026-12-05] Standardized `Z.object` (dynamic map) + `Z.struct(Class<T>, ...)` (`MethodHandle` bound at schema construction for zero runtime reflection), mirroring `golang-zod`.
+- [2026-12-05] Standardized `Z.object` (dynamic `Map<String, Object>`), `Z.record(key, value)` (dictionary `Map<K, V>`), and `Z.struct` (typed `T` via `Record::getter` + cached `MethodHandle` or `Supplier<T>` + `T::setter` with zero runtime reflection).
 - [2026-12-05] Enforced unit + integration test hooks via `lefthook.yml` (`unit-tests` and `integration-tests` without containers).
 
 ## Todos

@@ -12,7 +12,7 @@
 - **Feature 03 (`03-enums-collections`)**: `Z.enumeration(...)` (`values`, `extract`, `exclude`), `Array`/`List`, `Tuple`, `Set`, `Map`.
 
 ## Milestone 4: Objects, Records, Combinators (`M4-objects-combinators`)
-- **Feature 04 (`04-objects-records`)**: `Z.object(...)` (`Map<String, Object>`), `Z.struct(Class<T>, ...)` (`MethodHandle` bound at construction, typed `T`), `Z.strictObject(...)`, `Z.looseObject(...)`, unknown-key modes, shape ops (`pick`, `omit`, `extend`), `Record`.
+- **Feature 04 (`04-objects-records`)**: `Z.object(...)` (`Map<String, Object>`), `Z.struct(...)` (`Record.class` via `Record::getter` + `MethodHandle` or `Supplier<T>` via `T::setter`, typed `T`), `Z.strictObject(...)`, `Z.looseObject(...)`, unknown-key modes, shape ops (`pick`, `omit`, `extend`), `Z.record(keySchema, valueSchema)` (`Map<K, V>`).
 - **Feature 05 (`05-unions-intersections-lazy`)**: `Union`, `DiscriminatedUnion`, `XOR`, `Intersection`, `Lazy`.
 
 ## Milestone 5: Modifiers, Refinements, Codecs, Pipelines (`M5-modifiers-pipelines`)

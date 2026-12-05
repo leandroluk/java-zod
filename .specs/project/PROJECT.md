@@ -3,7 +3,7 @@
 Traceability: on
 
 ## Vision
-A complete, idiomatic Java 21+ port of **Zod v4** modeled faithfully after `leandroluk/golang-zod`. Validation rules live purely in fluent Java code (`Z.*`), never in reflection-driven validation annotations. Two object builders mirror `golang-zod`: `Z.object(s -> ...)` (output `Map<String, Object>`) and `Z.struct(Target.class, s -> ...)` (strongly-typed `T` using `RecordComponent`/`MethodHandle` bound once at schema construction with zero runtime reflection). Target toolchain: **Java 21 LTS**.
+A complete, idiomatic Java 21+ port of **Zod v4** modeled faithfully after `leandroluk/golang-zod`. Validation rules live purely in fluent Java code (`Z.*`), never in reflection-driven validation annotations. Three distinct builders preserve full Zod v4 + `golang-zod` semantics: `Z.object(s -> ...)` (output `Map<String, Object>`), `Z.record(keySchema, valueSchema)` (dictionary `Map<K, V>`), and `Z.struct(...)` (strongly-typed `T`: `Z.struct(Record.class, s -> s.field(Record::getter, schema))` via `SerializedLambda` + cached `MethodHandle` at construction, or `Z.struct(Supplier<T>, s -> s.field("name", schema, T::setter))` for mutable POJOs with zero reflection). Target toolchain: **Java 21 LTS**.
 
 ## Core Principles
 1. **Zod v4 pure API:** Top-level format and numeric constructors (`Z.email()`, `Z.uuid()`, `Z.iso().dateTime()`, `Z.int32()`), no v3 legacy.
