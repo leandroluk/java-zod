@@ -1,11 +1,12 @@
 # Project State
 
 ## Current Work
-- **Active Feature:** `docs/` — Docsify documentation & root `README.md`
-- **Phase:** Milestone 7 complete
+- **Active Feature:** None — all roadmap milestones (`01..09`) and `docs/` complete
+- **Phase:** Project Complete (M1–M7 + Docsify documentation)
 - **Target Toolchain:** Java 21 LTS (zero runtime dependencies, Maven Wrapper, JUnit 5, Lefthook)
 
 ## Recent Progress (Last 10)
+- [2026-12-05] Documentation complete: Docsify site (`docs/index.html`, `_sidebar.md`, `README.md`, 8 guides, 2 examples, SVG logo/social banner) + root `README.md`.
 - [2026-12-05] Milestone 7 (`09-optimizations`) complete: parallel inline path stack in `ParseContext` (0 `PathSegment` heap allocs on valid paths), streaming `JsonDecoder.decodeObjectStream` + fast ASCII substring scan, direct JSON streaming in `StructSchema` (`parseJson`/`parseJsonTo`), construction-time `keyIndex`, 10,000-task virtual-thread pool stress & benchmark baseline recorded. Gate: 60/60 unit + 9/9 integration pass. [REQ-OPT-001..007]
 - [2026-12-05] Milestone 6 (`07-json-schema-openapi`, `08-graphql-builder`) complete: `JsonSchemaExporter` (5 targets, cycles, reuse, unrepresentables), `JsonSchemaImporter` (dynamic import + 10-schema round-trip corpus), `GraphQLExporter` (`type`/`input`/`enum`/`union`/`scalar`, inverted `!`, recursive cycles), `Z` exporter entry points. Gate: 56/56 unit + 8/8 integration pass. [REQ-EXP-001..007] [REQ-GQL-001..005]
 - [2026-12-05] Milestone 5 (`06-modifiers-refinements-pipelines`) complete: `RefinedSchema` (`check`, `refine`, `superRefine`, `refineCtx`), `TransformSchema`, `PipeSchema`, `PreprocessSchema`, `CodecSchema`, `Z.stringBool`, `Z.codecs()` (`jsonString`, `base64Bytes`, `stringInt`, `stringNumber`, `epochDate`), `JsonWriter`, extras. Gate: 46/46 unit + 7/7 integration pass. [REQ-PIPE-001..009]
@@ -30,4 +31,4 @@
 - [x] Specify, design, and implement `06-modifiers-refinements-pipelines` (`M5-modifiers-pipelines`)
 - [x] Specify, design, and implement `07-json-schema-openapi` and `08-graphql-builder` (`M6-exporters`)
 - [x] Implement `09-optimizations` (`M7-optimizations`)
-- [ ] Build Docsify `docs/` site and root `README.md`
+- [x] Build Docsify `docs/` site and root `README.md`
