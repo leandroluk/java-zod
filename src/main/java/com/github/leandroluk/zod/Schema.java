@@ -1,8 +1,18 @@
 package com.github.leandroluk.zod;
 
 import com.github.leandroluk.zod.schema.ArraySchema;
+import com.github.leandroluk.zod.schema.CatchSchema;
+import com.github.leandroluk.zod.schema.DefaultSchema;
+import com.github.leandroluk.zod.schema.NullableSchema;
+import com.github.leandroluk.zod.schema.NullishSchema;
+import com.github.leandroluk.zod.schema.OptionalSchema;
+import com.github.leandroluk.zod.schema.PrefaultSchema;
+import com.github.leandroluk.zod.schema.ReadonlySchema;
 import java.io.InputStream;
 import java.io.Reader;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Typed schema contract implemented by all {@code java-zod} schemas.
@@ -78,5 +88,55 @@ public interface Schema<T> extends AnySchema {
     // @spec REQ-COLL-002
     default ArraySchema<T> array() {
         return new ArraySchema<>(this);
+    }
+
+    // @spec REQ-OBJ-003
+    default OptionalSchema<T> optional() {
+        return new OptionalSchema<>(this);
+    }
+
+    // @spec REQ-OBJ-003
+    default NullableSchema<T> nullable() {
+        return new NullableSchema<>(this);
+    }
+
+    // @spec REQ-OBJ-003
+    default NullishSchema<T> nullish() {
+        return new NullishSchema<>(this);
+    }
+
+    // @spec REQ-OBJ-003
+    default DefaultSchema<T> defaultValue(T fallback) {
+        return new DefaultSchema<>(this, fallback);
+    }
+
+    // @spec REQ-OBJ-003
+    default DefaultSchema<T> defaultFn(Supplier<T> fallbackSupplier) {
+        return new DefaultSchema<>(this, fallbackSupplier);
+    }
+
+    // @spec REQ-OBJ-003
+    default PrefaultSchema<T> prefault(T fallback) {
+        return new PrefaultSchema<>(this, fallback);
+    }
+
+    // @spec REQ-OBJ-003
+    default PrefaultSchema<T> prefaultFn(Supplier<T> fallbackSupplier) {
+        return new PrefaultSchema<>(this, fallbackSupplier);
+    }
+
+    // @spec REQ-OBJ-003
+    default CatchSchema<T> catchValue(T fallback) {
+        return new CatchSchema<>(this, fallback);
+    }
+
+    // @spec REQ-OBJ-003
+    default CatchSchema<T> catchFn(Function<List<ZodIssue>, T> catchFn) {
+        return new CatchSchema<>(this, catchFn);
+    }
+
+    // @spec REQ-OBJ-003
+    default ReadonlySchema<T> readonly() {
+        return new ReadonlySchema<>(this);
     }
 }

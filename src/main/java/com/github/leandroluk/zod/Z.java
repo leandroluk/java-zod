@@ -9,17 +9,24 @@ import com.github.leandroluk.zod.schema.BytesSchema;
 import com.github.leandroluk.zod.schema.CoerceNamespace;
 import com.github.leandroluk.zod.schema.DateSchema;
 import com.github.leandroluk.zod.schema.EnumSchema;
+import com.github.leandroluk.zod.schema.IntersectionSchema;
 import com.github.leandroluk.zod.schema.IsoNamespace;
+import com.github.leandroluk.zod.schema.LazySchema;
 import com.github.leandroluk.zod.schema.LiteralSchema;
 import com.github.leandroluk.zod.schema.MapSchema;
 import com.github.leandroluk.zod.schema.NeverSchema;
 import com.github.leandroluk.zod.schema.NullSchema;
 import com.github.leandroluk.zod.schema.NumberSchema;
+import com.github.leandroluk.zod.schema.ObjectSchema;
+import com.github.leandroluk.zod.schema.RecordSchema;
 import com.github.leandroluk.zod.schema.SetSchema;
 import com.github.leandroluk.zod.schema.StringFormats;
 import com.github.leandroluk.zod.schema.StringSchema;
+import com.github.leandroluk.zod.schema.StructSchema;
 import com.github.leandroluk.zod.schema.TupleSchema;
+import com.github.leandroluk.zod.schema.UnionSchema;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -344,5 +351,80 @@ public final class Z {
     // @spec REQ-COLL-005
     public static <K, V> MapSchema<K, V> map(Schema<K> keySchema, Schema<V> valueSchema) {
         return new MapSchema<>(keySchema, valueSchema);
+    }
+
+    // --- Objects, Structs & Records ---
+
+    // @spec REQ-OBJ-001
+    public static ObjectSchema object(Consumer<ObjectSchema.ObjectBuilder> build) {
+        return ObjectSchema.create(build);
+    }
+
+    // @spec REQ-OBJ-001
+    public static ObjectSchema strictObject(Consumer<ObjectSchema.ObjectBuilder> build) {
+        return ObjectSchema.create(build, UnknownKeysMode.STRICT);
+    }
+
+    // @spec REQ-OBJ-001
+    public static ObjectSchema looseObject(Consumer<ObjectSchema.ObjectBuilder> build) {
+        return ObjectSchema.create(build, UnknownKeysMode.LOOSE);
+    }
+
+    // @spec REQ-OBJ-004
+    public static <T extends Record> StructSchema<T> struct(
+            Class<T> recordClass,
+            Consumer<StructSchema.RecordBuilder<T>> build
+    ) {
+        return StructSchema.forRecord(recordClass, build);
+    }
+
+    // @spec REQ-OBJ-005
+    public static <T> StructSchema<T> struct(
+            Supplier<T> factory,
+            Consumer<StructSchema.PojoBuilder<T>> build
+    ) {
+        return StructSchema.forPojo(factory, build);
+    }
+
+    // @spec REQ-OBJ-008
+    public static <K, V> RecordSchema<K, V> record(Schema<K> keySchema, Schema<V> valueSchema) {
+        return RecordSchema.create(keySchema, valueSchema);
+    }
+
+    // @spec REQ-OBJ-008
+    public static <K, V> RecordSchema<K, V> partialRecord(Schema<K> keySchema, Schema<V> valueSchema) {
+        return RecordSchema.partial(keySchema, valueSchema);
+    }
+
+    // @spec REQ-OBJ-008
+    public static <K, V> RecordSchema<K, V> looseRecord(Schema<K> keySchema, Schema<V> valueSchema) {
+        return RecordSchema.loose(keySchema, valueSchema);
+    }
+
+    // --- Combinators & Recursion ---
+
+    // @spec REQ-COMB-001
+    public static UnionSchema union(AnySchema... options) {
+        return UnionSchema.union(options);
+    }
+
+    // @spec REQ-COMB-003
+    public static UnionSchema xor(AnySchema... options) {
+        return UnionSchema.xor(options);
+    }
+
+    // @spec REQ-COMB-002
+    public static UnionSchema discriminatedUnion(String discriminator, ObjectNode... options) {
+        return UnionSchema.discriminatedUnion(discriminator, options);
+    }
+
+    // @spec REQ-COMB-004
+    public static IntersectionSchema intersection(AnySchema left, AnySchema right) {
+        return new IntersectionSchema(left, right);
+    }
+
+    // @spec REQ-COMB-005
+    public static <T> LazySchema<T> lazy(Supplier<Schema<T>> supplier) {
+        return new LazySchema<>(supplier);
     }
 }
