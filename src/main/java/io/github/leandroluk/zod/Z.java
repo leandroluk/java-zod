@@ -57,7 +57,7 @@ public final class Z {
     private Z() {}
 
     public static String version() {
-        return "0.1.0-SNAPSHOT";
+        return "0.1.0";
     }
 
     // --- Configuration & i18n ---

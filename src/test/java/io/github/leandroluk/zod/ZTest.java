@@ -12,6 +12,6 @@ class ZTest {
         String version = Z.version();
 
         // Assert
-        assertEquals("0.1.0-SNAPSHOT", version);
+        assertEquals("0.1.0", version);
     }
 }

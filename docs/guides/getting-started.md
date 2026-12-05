@@ -15,7 +15,7 @@ This guide covers installing `java-zod`, declaring your first schema, choosing b
 <dependency>
   <groupId>io.github.leandroluk</groupId>
   <artifactId>java-zod</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
@@ -23,7 +23,7 @@ This guide covers installing `java-zod`, declaring your first schema, choosing b
 
 ```kotlin
 dependencies {
-    implementation("io.github.leandroluk:java-zod:0.1.0-SNAPSHOT")
+    implementation("io.github.leandroluk:java-zod:0.1.0")
 }
 ```
 
