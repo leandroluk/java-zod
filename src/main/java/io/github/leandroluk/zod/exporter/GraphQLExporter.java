@@ -16,6 +16,7 @@ import io.github.leandroluk.zod.schema.LiteralSchema;
 import io.github.leandroluk.zod.schema.NumberSchema;
 import io.github.leandroluk.zod.schema.UnionSchema;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -63,10 +64,24 @@ public final class GraphQLExporter {
         String resolveType(AnySchema schema, String fallbackHint) {
             NullUnwrap unwrapped = unwrapModifiers(schema);
             AnySchema core = unwrapped.core();
-            boolean nonNull = unwrapped.required();
+            boolean nonNull = unwrapped.required() && lazyTargetRequired(core);
 
             String gqlBase = buildBaseType(core, fallbackHint);
             return nonNull ? gqlBase + "!" : gqlBase;
+        }
+
+        /** A lazy target may itself be optional/nullable; follow lazy chains (cycle-safe) to find out. */
+        private boolean lazyTargetRequired(AnySchema core) {
+            Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            AnySchema cur = core;
+            while (cur instanceof LazySchema<?> lz && seen.add(lz.cycleIdentity())) {
+                NullUnwrap inner = unwrapModifiers(lz.resolve());
+                if (!inner.required()) {
+                    return false;
+                }
+                cur = inner.core();
+            }
+            return true;
         }
 
         private String buildBaseType(AnySchema schema, String fallbackHint) {
