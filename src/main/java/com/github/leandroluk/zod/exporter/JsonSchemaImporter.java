@@ -70,7 +70,6 @@ public final class JsonSchemaImporter {
     private static final class ImportCtx {
         private final Map<String, Object> root;
         private final Map<String, Schema<?>> cache = new LinkedHashMap<>();
-        private final Set<String> activeRefs = new LinkedHashSet<>();
 
         ImportCtx(Map<String, Object> root) {
             this.root = root;
@@ -119,33 +118,13 @@ public final class JsonSchemaImporter {
             if (existing != null) {
                 return existing;
             }
-            if (!activeRefs.add(ref)) {
-                // Direct self-cycle returning lazily evaluated cached schema
-                return Z.lazy(() -> {
-                    Schema<Object> resolved = (Schema<Object>) cache.get(ref);
-                    if (resolved == null) {
-                        throw new ZodExportException("Unresolved recursive $ref \"" + ref + "\"");
-                    }
-                    return resolved;
-                });
-            }
             // Pre-register lazy proxy so recursive field/element references resolve once built
-            Schema<Object> lazyProxy = Z.lazy(() -> {
-                Schema<Object> resolved = (Schema<Object>) cache.get(ref);
-                if (resolved == null) {
-                    throw new ZodExportException("Unresolved $ref \"" + ref + "\"");
-                }
-                return resolved;
-            });
+            Schema<Object> lazyProxy = Z.lazy(() -> (Schema<Object>) cache.get(ref));
             cache.put(ref, lazyProxy);
-            try {
-                Object targetNode = lookupPointer(root, ref);
-                Schema<?> built = importNode(targetNode, ref);
-                cache.put(ref, built);
-                return built;
-            } finally {
-                activeRefs.remove(ref);
-            }
+            Object targetNode = lookupPointer(root, ref);
+            Schema<?> built = importNode(targetNode, ref);
+            cache.put(ref, built);
+            return built;
         }
 
         private static Object lookupPointer(Map<String, Object> root, String pointer) {
@@ -193,7 +172,16 @@ public final class JsonSchemaImporter {
                     List<String> strs = values.stream().map(v -> (String) v).toList();
                     return Z.enumeration(strs);
                 }
-                return Z.literal(values.stream().map(JsonSchemaImporter::normalizeJsonValue).toArray());
+                // JSON null cannot be a literal value; model it as nullability of the remaining literals
+                Object[] literals = values.stream()
+                        .filter(Objects::nonNull)
+                        .map(JsonSchemaImporter::normalizeJsonValue)
+                        .toArray();
+                if (literals.length == 0) {
+                    return Z.nullValue();
+                }
+                Schema<?> literal = Z.literal(literals);
+                return literals.length < values.size() ? literal.nullable() : literal;
             }
             if (doc.get("allOf") instanceof List<?> allOfList) {
                 return buildAllOf(allOfList, doc, path);
@@ -415,11 +403,8 @@ public final class JsonSchemaImporter {
                 return schema;
             }
             return schema.refine(val -> {
-                if (!(val instanceof List<?> list)) {
-                    return true;
-                }
                 Set<Object> seen = new HashSet<>();
-                for (Object item : list) {
+                for (Object item : (List<?>) val) {
                     if (!seen.add(item)) {
                         return false;
                     }
@@ -485,12 +470,12 @@ public final class JsonSchemaImporter {
             Schema<?> out = schema;
             if (minProps != null) {
                 int min = minProps;
-                out = out.refine(v -> !(v instanceof Map<?, ?> m) || m.size() >= min,
+                out = out.refine(v -> ((Map<?, ?>) v).size() >= min,
                         Z.refineMessage("Object must have at least " + min + " properties"));
             }
             if (maxProps != null) {
                 int max = maxProps;
-                out = out.refine(v -> !(v instanceof Map<?, ?> m) || m.size() <= max,
+                out = out.refine(v -> ((Map<?, ?>) v).size() <= max,
                         Z.refineMessage("Object must have at most " + max + " properties"));
             }
             return out;

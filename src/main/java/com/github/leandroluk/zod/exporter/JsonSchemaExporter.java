@@ -121,7 +121,7 @@ public final class JsonSchemaExporter {
                 return unrepresentable(schema, "node kind " + kind, path);
             }
 
-            Meta effectiveMeta = meta == null ? Meta.EMPTY : meta;
+            Meta effectiveMeta = meta;
             if (!counting && opts.metadataProvider() != null) {
                 Optional<Meta> ext = opts.metadataProvider().apply(schema);
                 if (ext != null && ext.isPresent()) {
@@ -217,7 +217,7 @@ public final class JsonSchemaExporter {
                                 case GTE -> applyBound(res, true, false, v);
                                 case LT -> applyBound(res, false, true, v);
                                 case LTE -> applyBound(res, false, false, v);
-                                case MULTIPLE_OF -> res.put("multipleOf", check.value());
+                                default -> res.put("multipleOf", check.value());
                             }
                         }
                     } else {
@@ -229,22 +229,8 @@ public final class JsonSchemaExporter {
                     res.put("type", "string");
                     res.put("contentEncoding", "base64");
                 }
-                case DATE -> {
-                    return new BuildResult(unrepresentable(schema, "date", path), true);
-                }
-                case BIG_INT -> {
-                    return new BuildResult(unrepresentable(schema, "bigInt", path), true);
-                }
-                case SET -> {
-                    return new BuildResult(unrepresentable(schema, "set", path), true);
-                }
-                case MAP -> {
-                    return new BuildResult(unrepresentable(schema, "map", path), true);
-                }
-                case TRANSFORM -> {
-                    return new BuildResult(unrepresentable(schema, "transform", path), true);
-                }
-                case UNKNOWN -> {
+                // UNKNOWN schemas; kinds rejected as unrepresentable in generateNode never reach this switch
+                default -> {
                     if (schema instanceof NeverSchema) {
                         res.put("not", Map.of());
                     } else if (schema instanceof ExtraSchemas.NanSchema) {
@@ -252,169 +238,147 @@ public final class JsonSchemaExporter {
                     }
                 }
                 case LITERAL -> {
-                    if (schema instanceof LiteralSchema<?> lit) {
-                        List<?> vals = lit.values();
-                        if (vals.size() == 1) {
-                            res.put("const", vals.getFirst());
-                        } else if (vals.size() > 1) {
-                            res.put("enum", vals);
-                        }
+                    List<?> vals = ((LiteralSchema<?>) schema).values();
+                    if (vals.size() == 1) {
+                        res.put("const", vals.getFirst());
+                    } else if (vals.size() > 1) {
+                        res.put("enum", vals);
                     }
                 }
                 case ENUM -> {
-                    if (schema instanceof EnumSchema<?> es) {
-                        res.put("enum", es.stringValues());
-                    }
+                    res.put("enum", ((EnumSchema<?>) schema).stringValues());
                 }
                 case ARRAY -> {
                     res.put("type", "array");
-                    if (schema instanceof ArraySchema<?> arr) {
-                        res.put("items", generateNode(arr.element(), arr.element().getMeta(), path + "[]"));
-                        if (arr.exactSize() != null) {
-                            res.put("minItems", arr.exactSize());
-                            res.put("maxItems", arr.exactSize());
-                        }
-                        if (arr.minSize() != null) {
-                            res.put("minItems", arr.minSize());
-                        }
-                        if (arr.maxSize() != null) {
-                            res.put("maxItems", arr.maxSize());
-                        }
+                    ArraySchema<?> arr = (ArraySchema<?>) schema;
+                    res.put("items", generateNode(arr.element(), arr.element().getMeta(), path + "[]"));
+                    if (arr.exactSize() != null) {
+                        res.put("minItems", arr.exactSize());
+                        res.put("maxItems", arr.exactSize());
+                    }
+                    if (arr.minSize() != null) {
+                        res.put("minItems", arr.minSize());
+                    }
+                    if (arr.maxSize() != null) {
+                        res.put("maxItems", arr.maxSize());
                     }
                 }
                 case TUPLE -> {
                     res.put("type", "array");
-                    if (schema instanceof TupleSchema ts) {
-                        List<Map<String, Object>> prefix = new ArrayList<>();
-                        List<AnySchema> items = ts.items();
-                        for (int i = 0; i < items.size(); i++) {
-                            AnySchema item = items.get(i);
-                            prefix.add(generateNode(item, item.getMeta(), path + "[" + i + "]"));
-                        }
-                        Map<String, Object> restJs = ts.restSchema() != null
-                                ? generateNode(ts.restSchema(), ts.restSchema().getMeta(), path + "[]")
-                                : null;
+                    TupleSchema ts = (TupleSchema) schema;
+                    List<Map<String, Object>> prefix = new ArrayList<>();
+                    List<AnySchema> items = ts.items();
+                    for (int i = 0; i < items.size(); i++) {
+                        AnySchema item = items.get(i);
+                        prefix.add(generateNode(item, item.getMeta(), path + "[" + i + "]"));
+                    }
+                    Map<String, Object> restJs = ts.restSchema() != null
+                            ? generateNode(ts.restSchema(), ts.restSchema().getMeta(), path + "[]")
+                            : null;
 
-                        if (prefix.isEmpty()) {
-                            if (restJs != null) {
-                                res.put("items", restJs);
-                            }
-                        } else if (opts.target() == JsonSchemaTarget.OPENAPI_3_0) {
-                            List<Map<String, Object>> variants = new ArrayList<>(prefix);
-                            if (restJs != null) {
-                                variants.add(restJs);
-                            }
-                            res.put("items", Map.of("anyOf", variants));
-                        } else if (opts.target() == JsonSchemaTarget.DRAFT_2020_12
-                                || opts.target() == JsonSchemaTarget.OPENAPI_3_1) {
-                            res.put("prefixItems", prefix);
-                            if (restJs != null) {
-                                res.put("items", restJs);
-                            }
-                        } else {
-                            res.put("items", prefix);
-                            if (restJs != null) {
-                                res.put("additionalItems", restJs);
-                            }
+                    if (prefix.isEmpty()) {
+                        if (restJs != null) {
+                            res.put("items", restJs);
                         }
-                        if (!items.isEmpty()) {
-                            res.put("minItems", items.size());
+                    } else if (opts.target() == JsonSchemaTarget.OPENAPI_3_0) {
+                        List<Map<String, Object>> variants = new ArrayList<>(prefix);
+                        if (restJs != null) {
+                            variants.add(restJs);
                         }
-                        if (ts.restSchema() == null) {
-                            res.put("maxItems", items.size());
+                        res.put("items", Map.of("anyOf", variants));
+                    } else if (opts.target() == JsonSchemaTarget.DRAFT_2020_12
+                            || opts.target() == JsonSchemaTarget.OPENAPI_3_1) {
+                        res.put("prefixItems", prefix);
+                        if (restJs != null) {
+                            res.put("items", restJs);
                         }
+                    } else {
+                        res.put("items", prefix);
+                        if (restJs != null) {
+                            res.put("additionalItems", restJs);
+                        }
+                    }
+                    if (!items.isEmpty()) {
+                        res.put("minItems", items.size());
+                    }
+                    if (ts.restSchema() == null) {
+                        res.put("maxItems", items.size());
                     }
                 }
                 case RECORD -> {
                     res.put("type", "object");
-                    if (schema instanceof RecordSchema<?, ?> rc) {
-                        Map<String, Object> valJs = generateNode(
-                                rc.valueSchema(), rc.valueSchema().getMeta(), path + ".*"
+                    RecordSchema<?, ?> rc = (RecordSchema<?, ?>) schema;
+                    Map<String, Object> valJs = generateNode(
+                            rc.valueSchema(), rc.valueSchema().getMeta(), path + ".*"
+                    );
+                    res.put("additionalProperties", valJs);
+                    if (opts.target() != JsonSchemaTarget.DRAFT_04
+                            && opts.target() != JsonSchemaTarget.OPENAPI_3_0) {
+                        Map<String, Object> keyJs = generateNode(
+                                rc.keySchema(), rc.keySchema().getMeta(), path + ".#key"
                         );
-                        res.put("additionalProperties", valJs);
-                        if (opts.target() != JsonSchemaTarget.DRAFT_04
-                                && opts.target() != JsonSchemaTarget.OPENAPI_3_0) {
-                            Map<String, Object> keyJs = generateNode(
-                                    rc.keySchema(), rc.keySchema().getMeta(), path + ".#key"
-                            );
-                            if (keyJs.size() != 1 || !"string".equals(keyJs.get("type"))) {
-                                res.put("propertyNames", keyJs);
-                            }
+                        if (keyJs.size() != 1 || !"string".equals(keyJs.get("type"))) {
+                            res.put("propertyNames", keyJs);
                         }
                     }
                 }
                 case OBJECT, STRUCT -> {
                     res.put("type", "object");
-                    if (schema instanceof ObjectNode obj) {
-                        Map<String, Object> props = new LinkedHashMap<>();
-                        List<String> required = new ArrayList<>();
-                        for (String fieldName : obj.fieldNames()) {
-                            AnySchema fSch = obj.fieldSchema(fieldName);
-                            NodeKind fk = unwrapError(InternalSchemaAccess.nodeOf(fSch)).kind();
-                            if (fieldRequired(fk)) {
-                                required.add(fieldName);
-                            }
-                            props.put(fieldName, generateNode(fSch, fSch.getMeta(), path + "." + fieldName));
+                    ObjectNode obj = (ObjectNode) schema;
+                    Map<String, Object> props = new LinkedHashMap<>();
+                    List<String> required = new ArrayList<>();
+                    for (String fieldName : obj.fieldNames()) {
+                        AnySchema fSch = obj.fieldSchema(fieldName);
+                        NodeKind fk = unwrapError(InternalSchemaAccess.nodeOf(fSch)).kind();
+                        if (fieldRequired(fk)) {
+                            required.add(fieldName);
                         }
-                        if (!props.isEmpty()) {
-                            res.put("properties", props);
-                        }
-                        if (!required.isEmpty()) {
-                            Collections.sort(required);
-                            res.put("required", required);
-                        }
-                        switch (obj.unknownKeysMode()) {
-                            case STRICT -> res.put("additionalProperties", false);
-                            case LOOSE -> {
-                                // omit additionalProperties
-                            }
-                            case STRIP -> {
-                                if (opts.io() == JsonSchemaOptions.SchemaIO.OUTPUT) {
-                                    res.put("additionalProperties", false);
-                                }
-                            }
-                            case CATCHALL -> {
-                                AnySchema ca = obj.catchallSchema();
-                                if (ca != null) {
-                                    res.put("additionalProperties", generateNode(ca, ca.getMeta(), path + ".*"));
-                                }
-                            }
-                        }
+                        props.put(fieldName, generateNode(fSch, fSch.getMeta(), path + "." + fieldName));
+                    }
+                    if (!props.isEmpty()) {
+                        res.put("properties", props);
+                    }
+                    if (!required.isEmpty()) {
+                        Collections.sort(required);
+                        res.put("required", required);
+                    }
+                    UnknownKeysMode mode = obj.unknownKeysMode();
+                    if (mode == UnknownKeysMode.STRICT
+                            || (mode == UnknownKeysMode.STRIP && opts.io() == JsonSchemaOptions.SchemaIO.OUTPUT)) {
+                        res.put("additionalProperties", false);
+                    } else if (mode == UnknownKeysMode.CATCHALL) {
+                        AnySchema ca = obj.catchallSchema();
+                        res.put("additionalProperties", generateNode(ca, ca.getMeta(), path + ".*"));
                     }
                 }
                 case UNION, DISCRIMINATED_UNION -> {
-                    if (schema instanceof UnionSchema us) {
-                        List<Map<String, Object>> branches = new ArrayList<>();
-                        List<AnySchema> options = us.options();
-                        for (int i = 0; i < options.size(); i++) {
-                            AnySchema opt = options.get(i);
-                            branches.add(generateNode(opt, opt.getMeta(), path + "|" + i));
-                        }
-                        String key = (us.mode() == UnionSchema.UnionMode.FIRST) ? "anyOf" : "oneOf";
-                        res.put(key, branches);
-                        if (us.mode() == UnionSchema.UnionMode.DISCRIMINATED
-                                && (opts.target() == JsonSchemaTarget.OPENAPI_3_0
-                                || opts.target() == JsonSchemaTarget.OPENAPI_3_1)) {
-                            res.put("discriminator", Map.of("propertyName", us.discriminator()));
-                        }
+                    UnionSchema us = (UnionSchema) schema;
+                    List<Map<String, Object>> branches = new ArrayList<>();
+                    List<AnySchema> options = us.options();
+                    for (int i = 0; i < options.size(); i++) {
+                        AnySchema opt = options.get(i);
+                        branches.add(generateNode(opt, opt.getMeta(), path + "|" + i));
+                    }
+                    String key = (us.mode() == UnionSchema.UnionMode.FIRST) ? "anyOf" : "oneOf";
+                    res.put(key, branches);
+                    if (us.mode() == UnionSchema.UnionMode.DISCRIMINATED
+                            && (opts.target() == JsonSchemaTarget.OPENAPI_3_0
+                            || opts.target() == JsonSchemaTarget.OPENAPI_3_1)) {
+                        res.put("discriminator", Map.of("propertyName", us.discriminator()));
                     }
                 }
                 case INTERSECTION -> {
-                    if (schema instanceof IntersectionSchema is) {
-                        Map<String, Object> left = generateNode(is.left(), is.left().getMeta(), path + "&L");
-                        Map<String, Object> right = generateNode(is.right(), is.right().getMeta(), path + "&R");
-                        res.put("allOf", List.of(left, right));
-                    }
+                    IntersectionSchema is = (IntersectionSchema) schema;
+                    Map<String, Object> left = generateNode(is.left(), is.left().getMeta(), path + "&L");
+                    Map<String, Object> right = generateNode(is.right(), is.right().getMeta(), path + "&R");
+                    res.put("allOf", List.of(left, right));
                 }
                 case OPTIONAL, PREFAULT, CATCH, CUSTOM -> {
-                    if (n instanceof UnwrappingNode un) {
-                        return new BuildResult(generateNode(un.unwrap(), meta, path), true);
-                    }
+                    return new BuildResult(generateNode(((UnwrappingNode) n).unwrap(), meta, path), true);
                 }
                 case READONLY -> {
-                    if (n instanceof UnwrappingNode un) {
-                        return new BuildResult(generateNode(un.unwrap(), meta.withReadOnly(true), path), true);
-                    }
+                    return new BuildResult(
+                            generateNode(((UnwrappingNode) n).unwrap(), meta.withReadOnly(true), path), true);
                 }
                 case NULLABLE, NULLISH -> {
                     if (schema instanceof NullSchema) {
@@ -427,8 +391,8 @@ public final class JsonSchemaExporter {
                         } else {
                             res.put("type", "null");
                         }
-                    } else if (n instanceof UnwrappingNode un) {
-                        Map<String, Object> inner = generateNode(un.unwrap(), meta, path);
+                    } else {
+                        Map<String, Object> inner = generateNode(((UnwrappingNode) n).unwrap(), meta, path);
                         if (opts.target() == JsonSchemaTarget.OPENAPI_3_0) {
                             return new BuildResult(annotate(inner, Map.of("nullable", true)), true);
                         }
@@ -443,46 +407,38 @@ public final class JsonSchemaExporter {
                     }
                 }
                 case DEFAULT -> {
-                    if (n instanceof UnwrappingNode un && schema instanceof DefaultSchema<?> ds) {
-                        Map<String, Object> inner = generateNode(un.unwrap(), meta, path);
-                        if (!ds.isDynamic()) {
-                            Object defVal = ds.staticDefault();
-                            if (isJsonRepresentable(defVal)) {
-                                Map<String, Object> defMap = new LinkedHashMap<>();
-                                defMap.put("default", defVal);
-                                return new BuildResult(annotate(inner, defMap), true);
-                            } else {
-                                return new BuildResult(unrepresentable(schema, "default value", path), true);
-                            }
-                        }
+                    DefaultSchema<?> ds = (DefaultSchema<?>) schema;
+                    Map<String, Object> inner = generateNode(((UnwrappingNode) n).unwrap(), meta, path);
+                    if (ds.isDynamic()) {
                         return new BuildResult(inner, true);
                     }
+                    Object defVal = ds.staticDefault();
+                    if (!isJsonRepresentable(defVal)) {
+                        return new BuildResult(unrepresentable(schema, "default value", path), true);
+                    }
+                    Map<String, Object> defMap = new LinkedHashMap<>();
+                    defMap.put("default", defVal);
+                    return new BuildResult(annotate(inner, defMap), true);
                 }
                 case LAZY -> {
-                    if (schema instanceof LazySchema<?> lz) {
-                        AnySchema resolved = lz.resolve();
-                        return new BuildResult(generateNode(resolved, resolved.getMeta(), path), true);
-                    }
+                    AnySchema resolved = ((LazySchema<?>) schema).resolve();
+                    return new BuildResult(generateNode(resolved, resolved.getMeta(), path), true);
                 }
                 case PIPE -> {
-                    if (schema instanceof PipeSchema<?, ?> ps) {
-                        AnySchema target = (opts.io() == JsonSchemaOptions.SchemaIO.INPUT
-                                && unwrapError(InternalSchemaAccess.nodeOf(ps.input())).kind() != NodeKind.TRANSFORM)
-                                ? ps.input()
-                                : ps.output();
-                        if (target != null) {
-                            return new BuildResult(generateNode(target, target.getMeta(), path), true);
-                        }
-                    }
+                    PipeSchema<?, ?> ps = (PipeSchema<?, ?>) schema;
+                    AnySchema target = (opts.io() == JsonSchemaOptions.SchemaIO.INPUT
+                            && unwrapError(InternalSchemaAccess.nodeOf(ps.input())).kind() != NodeKind.TRANSFORM)
+                            ? ps.input()
+                            : ps.output();
+                    return new BuildResult(generateNode(target, target.getMeta(), path), true);
                 }
                 case CODEC -> {
-                    if (schema instanceof CodecSchema<?, ?> cs) {
-                        AnySchema target = (opts.io() == JsonSchemaOptions.SchemaIO.INPUT)
-                                ? cs.inSchema()
-                                : cs.outSchema();
-                        if (target != null) {
-                            return new BuildResult(generateNode(target, target.getMeta(), path), true);
-                        }
+                    CodecSchema<?, ?> cs = (CodecSchema<?, ?>) schema;
+                    AnySchema target = (opts.io() == JsonSchemaOptions.SchemaIO.INPUT)
+                            ? cs.inSchema()
+                            : cs.outSchema();
+                    if (target != null) {
+                        return new BuildResult(generateNode(target, target.getMeta(), path), true);
                     }
                 }
             }
@@ -491,27 +447,23 @@ public final class JsonSchemaExporter {
 
         private void buildString(AnySchema schema, Map<String, Object> res) {
             res.put("type", "string");
-            if (schema instanceof StringSchema ss) {
-                if (ss.minLength() != null) {
-                    res.put("minLength", ss.minLength());
-                }
-                if (ss.maxLength() != null) {
-                    res.put("maxLength", ss.maxLength());
-                }
-                if (ss.firstPattern() != null) {
-                    res.put("pattern", ss.firstPattern());
-                }
-                String mappedFormat = mapJsonSchemaFormat(ss.formatName());
-                if (mappedFormat != null) {
-                    res.put("format", mappedFormat);
-                }
+            StringSchema ss = (StringSchema) schema;
+            if (ss.minLength() != null) {
+                res.put("minLength", ss.minLength());
+            }
+            if (ss.maxLength() != null) {
+                res.put("maxLength", ss.maxLength());
+            }
+            if (ss.firstPattern() != null) {
+                res.put("pattern", ss.firstPattern());
+            }
+            String mappedFormat = mapJsonSchemaFormat(ss.formatName());
+            if (mappedFormat != null) {
+                res.put("format", mappedFormat);
             }
         }
 
         private static String mapJsonSchemaFormat(String format) {
-            if (format == null || format.isEmpty()) {
-                return null;
-            }
             return switch (format) {
                 case "email" -> "email";
                 case "uuid", "uuid_v4", "uuid_v6", "uuid_v7", "guid" -> "uuid";
@@ -564,7 +516,7 @@ public final class JsonSchemaExporter {
         }
 
         private static Number formatNum(double d) {
-            if (d == Math.rint(d) && !Double.isInfinite(d) && Math.abs(d) <= Integer.MAX_VALUE) {
+            if (d == Math.rint(d) && Math.abs(d) <= Integer.MAX_VALUE) {
                 return (int) d;
             }
             return d;

@@ -16,7 +16,6 @@ import com.github.leandroluk.zod.schema.LiteralSchema;
 import com.github.leandroluk.zod.schema.NumberSchema;
 import com.github.leandroluk.zod.schema.UnionSchema;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -51,7 +50,6 @@ public final class GraphQLExporter {
         private final GraphQLOptions opts;
         private final Set<String> usedNames = new LinkedHashSet<>();
         private final Map<Object, String> identityToName = new IdentityHashMap<>();
-        private final Set<Object> activeNodes = Collections.newSetFromMap(new IdentityHashMap<>());
 
         private final Set<String> scalars = new TreeSet<>();
         private final Map<String, List<String>> enums = new TreeMap<>();
@@ -77,36 +75,28 @@ public final class GraphQLExporter {
 
             return switch (kind) {
                 case LAZY -> {
-                    if (schema instanceof LazySchema<?> lz) {
-                        Object cycleId = lz.cycleIdentity();
-                        String existing = identityToName.get(cycleId);
-                        if (existing != null) {
-                            yield existing;
-                        }
-                        AnySchema resolved = lz.resolve();
-                        NullUnwrap ru = unwrapModifiers(resolved);
-                        String coreExisting = identityToName.get(ru.core());
-                        if (coreExisting != null) {
-                            identityToName.put(cycleId, coreExisting);
-                            yield coreExisting;
-                        }
-                        NodeKind rk = unwrapError(InternalSchemaAccess.nodeOf(ru.core())).kind();
-                        if (rk != NodeKind.OBJECT && rk != NodeKind.STRUCT) {
-                            yield buildBaseType(ru.core(), fallbackHint);
-                        }
-                        String name = allocateName(lz.getMeta().id(), resolved.getMeta().id(), fallbackHint);
-                        identityToName.put(cycleId, name);
-                        identityToName.put(ru.core(), name);
-                        if (activeNodes.add(ru.core())) {
-                            try {
-                                buildObjectFields(name, (ObjectNode) ru.core());
-                            } finally {
-                                activeNodes.remove(ru.core());
-                            }
-                        }
-                        yield name;
+                    LazySchema<?> lz = (LazySchema<?>) schema;
+                    Object cycleId = lz.cycleIdentity();
+                    String existing = identityToName.get(cycleId);
+                    if (existing != null) {
+                        yield existing;
                     }
-                    throw new ZodExportException("Invalid lazy node in GraphQL exporter");
+                    AnySchema resolved = lz.resolve();
+                    NullUnwrap ru = unwrapModifiers(resolved);
+                    String coreExisting = identityToName.get(ru.core());
+                    if (coreExisting != null) {
+                        identityToName.put(cycleId, coreExisting);
+                        yield coreExisting;
+                    }
+                    NodeKind rk = unwrapError(InternalSchemaAccess.nodeOf(ru.core())).kind();
+                    if (rk != NodeKind.OBJECT && rk != NodeKind.STRUCT) {
+                        yield buildBaseType(ru.core(), fallbackHint);
+                    }
+                    String name = allocateName(lz.getMeta().id(), resolved.getMeta().id(), fallbackHint);
+                    identityToName.put(cycleId, name);
+                    identityToName.put(ru.core(), name);
+                    buildObjectFields(name, (ObjectNode) ru.core());
+                    yield name;
                 }
                 case STRING -> {
                     String id = schema.getMeta().id();
@@ -139,7 +129,8 @@ public final class GraphQLExporter {
                     yield "Bytes";
                 }
                 case LITERAL -> {
-                    if (schema instanceof LiteralSchema<?> lit && !lit.values().isEmpty()) {
+                    LiteralSchema<?> lit = (LiteralSchema<?>) schema;
+                    if (!lit.values().isEmpty()) {
                         Object v = lit.values().getFirst();
                         if (v instanceof Boolean) {
                             yield "Boolean";
@@ -154,9 +145,7 @@ public final class GraphQLExporter {
                     yield "String";
                 }
                 case ENUM -> {
-                    if (!(schema instanceof EnumSchema<?> es)) {
-                        throw new ZodExportException("Invalid enum node");
-                    }
+                    EnumSchema<?> es = (EnumSchema<?>) schema;
                     String existing = identityToName.get(schema);
                     if (existing != null) {
                         yield existing;
@@ -167,38 +156,26 @@ public final class GraphQLExporter {
                     yield name;
                 }
                 case ARRAY -> {
-                    if (!(schema instanceof ArraySchema<?> arr)) {
-                        throw new ZodExportException("Invalid array node");
-                    }
+                    ArraySchema<?> arr = (ArraySchema<?>) schema;
                     String elemType = resolveType(arr.element(), singularize(fallbackHint) + "Item");
                     yield "[" + elemType + "]";
                 }
                 case OBJECT, STRUCT -> {
-                    if (!(schema instanceof ObjectNode obj)) {
-                        throw new ZodExportException("Invalid object node");
-                    }
+                    ObjectNode obj = (ObjectNode) schema;
                     String existing = identityToName.get(obj);
                     if (existing != null) {
                         yield existing;
                     }
                     String name = allocateName(schema.getMeta().id(), "", fallbackHint);
                     identityToName.put(obj, name);
-                    if (activeNodes.add(obj)) {
-                        try {
-                            buildObjectFields(name, obj);
-                        } finally {
-                            activeNodes.remove(obj);
-                        }
-                    }
+                    buildObjectFields(name, obj);
                     yield name;
                 }
                 case UNION, DISCRIMINATED_UNION -> {
                     if (opts.inputTypes()) {
                         throw new ZodExportException("GraphQL input types do not support unions");
                     }
-                    if (!(schema instanceof UnionSchema us)) {
-                        throw new ZodExportException("Invalid union node");
-                    }
+                    UnionSchema us = (UnionSchema) schema;
                     String existing = identityToName.get(us);
                     if (existing != null) {
                         yield existing;
@@ -222,9 +199,6 @@ public final class GraphQLExporter {
                     unions.put(name, memberNames);
                     yield name;
                 }
-                case TUPLE, INTERSECTION, RECORD, SET, MAP, TRANSFORM, UNKNOWN, NULLABLE -> throw new ZodExportException(
-                        "Unsupported schema kind for GraphQL SDL: " + kind
-                );
                 default -> throw new ZodExportException("Unsupported schema kind for GraphQL SDL: " + kind);
             };
         }
@@ -255,10 +229,8 @@ public final class GraphQLExporter {
                     }
                 }
                 if (k == NodeKind.READONLY || k == NodeKind.CUSTOM) {
-                    if (n instanceof UnwrappingNode un) {
-                        cur = un.unwrap();
-                        continue;
-                    }
+                    cur = ((UnwrappingNode) n).unwrap();
+                    continue;
                 }
                 break;
             }
@@ -266,8 +238,8 @@ public final class GraphQLExporter {
         }
 
         private String allocateName(String primaryId, String secondaryId, String fallbackHint) {
-            String base = primaryId != null && !primaryId.isEmpty() ? primaryId
-                    : (secondaryId != null && !secondaryId.isEmpty() ? secondaryId : fallbackHint);
+            String base = !primaryId.isEmpty() ? primaryId
+                    : (!secondaryId.isEmpty() ? secondaryId : fallbackHint);
             base = sanitizeTypeName(base);
             if (base.isEmpty()) {
                 base = "Type";
@@ -283,9 +255,6 @@ public final class GraphQLExporter {
         }
 
         private static String sanitizeTypeName(String raw) {
-            if (raw == null || raw.isEmpty()) {
-                return "";
-            }
             StringBuilder sb = new StringBuilder();
             boolean upperNext = true;
             for (int i = 0; i < raw.length(); i++) {
@@ -323,14 +292,14 @@ public final class GraphQLExporter {
         }
 
         private static String toPascalCase(String s) {
-            if (s == null || s.isEmpty()) {
+            if (s.isEmpty()) {
                 return "";
             }
             return Character.toUpperCase(s.charAt(0)) + s.substring(1);
         }
 
         private static String singularize(String s) {
-            if (s.endsWith("s") && s.length() > 1) {
+            if (s.endsWith("s")) {
                 return s.substring(0, s.length() - 1);
             }
             return s;
