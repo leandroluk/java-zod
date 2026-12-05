@@ -279,7 +279,7 @@ class CovCoreEngineTest {
 
         Z.setLocale(Locales.ES);
         assertSame(Locales.ES, Z.getLocale());
-        assertEquals("0.1.0", Z.version());
+        assertEquals("0.1.1", Z.version());
     }
 
     @Test
