@@ -9,6 +9,7 @@ import io.github.leandroluk.zod.internal.ErrorOverride;
 import io.github.leandroluk.zod.internal.Node;
 import io.github.leandroluk.zod.internal.NodeKind;
 import io.github.leandroluk.zod.internal.ParseContext;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -33,7 +34,7 @@ public final class LiteralSchema<T> extends BaseSchema<T> {
 
     private LiteralSchema(List<T> values, Meta meta) {
         super(new LiteralNode<>(values), meta);
-        this.values = Collections.unmodifiableList(List.copyOf(values));
+        this.values = Collections.unmodifiableList(new ArrayList<>(values));
     }
 
     public List<T> values() {
@@ -56,7 +57,7 @@ public final class LiteralSchema<T> extends BaseSchema<T> {
         private final List<T> values;
 
         LiteralNode(List<T> values) {
-            this.values = List.copyOf(values);
+            this.values = Collections.unmodifiableList(new ArrayList<>(values));
         }
 
         @Override
@@ -67,7 +68,7 @@ public final class LiteralSchema<T> extends BaseSchema<T> {
                 }
             }
             ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_VALUE)
-                    .values(List.copyOf(values))
+                    .values(new ArrayList<Object>(values))
                     .input(input));
             return ParseContext.FAILED;
         }

@@ -47,7 +47,7 @@ public record ZodIssue(
         options = options == null ? List.of() : Collections.unmodifiableList(List.copyOf(options));
         matches = matches == null ? List.of() : List.copyOf(matches);
         issues = issues == null ? List.of() : List.copyOf(issues);
-        values = values == null ? List.of() : Collections.unmodifiableList(List.copyOf(values));
+        values = values == null ? List.of() : Collections.unmodifiableList(new java.util.ArrayList<>(values));
         params = params == null ? Map.of() : Map.copyOf(params);
     }
 
