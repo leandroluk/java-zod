@@ -19,7 +19,7 @@ public final class IsoNamespace {
             "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)?$"
     );
     private static final Pattern ISO_DURATION_REGEX = Pattern.compile(
-            "^P(?:(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?)$"
+            "^P(?:\\d+W|(?=\\d|T\\d)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?)$"
     );
 
     private IsoNamespace() {}
@@ -77,7 +77,8 @@ public final class IsoNamespace {
             }
             try {
                 OffsetDateTime.parse(s);
-                return true;
+                // Without the offset option only the "Z" designator is allowed (Zod v4 semantics).
+                return opts.offset() || s.endsWith("Z");
             } catch (DateTimeParseException e) {
                 if (opts.local()) {
                     try {

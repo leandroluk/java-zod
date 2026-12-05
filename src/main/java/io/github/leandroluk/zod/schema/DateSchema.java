@@ -27,31 +27,38 @@ import java.util.function.Function;
 public final class DateSchema extends BaseSchema<Instant> {
     private final Instant minDate;
     private final Instant maxDate;
+    private final boolean coerce;
 
     public DateSchema() {
-        this(null, null, Meta.EMPTY);
+        this(null, null, false, Meta.EMPTY);
+    }
+
+    static DateSchema coerced() {
+        return new DateSchema(null, null, true, Meta.EMPTY);
     }
 
     public DateSchema(Node customNode, Meta meta) {
         super(customNode, meta);
         this.minDate = null;
         this.maxDate = null;
+        this.coerce = false;
     }
 
-    private DateSchema(Instant minDate, Instant maxDate, Meta meta) {
-        super(new DateNode(minDate, maxDate), meta);
+    private DateSchema(Instant minDate, Instant maxDate, boolean coerce, Meta meta) {
+        super(new DateNode(minDate, maxDate, coerce), meta);
         this.minDate = minDate;
         this.maxDate = maxDate;
+        this.coerce = coerce;
     }
 
     public DateSchema min(Instant min) {
         Objects.requireNonNull(min, "min");
-        return new DateSchema(min, maxDate, getMeta());
+        return new DateSchema(min, maxDate, coerce, getMeta());
     }
 
     public DateSchema max(Instant max) {
         Objects.requireNonNull(max, "max");
-        return new DateSchema(minDate, max, getMeta());
+        return new DateSchema(minDate, max, coerce, getMeta());
     }
 
     public Instant minDate() {
@@ -64,21 +71,21 @@ public final class DateSchema extends BaseSchema<Instant> {
 
     public DateSchema meta(Consumer<MetaBuilder> configure) {
         if (rawNode() instanceof DateNode) {
-            return new DateSchema(minDate, maxDate, applyMeta(getMeta(), configure));
+            return new DateSchema(minDate, maxDate, coerce, applyMeta(getMeta(), configure));
         }
         return new DateSchema(rawNode(), applyMeta(getMeta(), configure));
     }
 
     public DateSchema error(String message) {
         if (rawNode() instanceof DateNode) {
-            return new DateSchema(minDate, maxDate, getMeta().withErrorOverride(ErrorOverride.ofMessage(message)));
+            return new DateSchema(minDate, maxDate, coerce, getMeta().withErrorOverride(ErrorOverride.ofMessage(message)));
         }
         return new DateSchema(rawNode(), getMeta().withErrorOverride(ErrorOverride.ofMessage(message)));
     }
 
     public DateSchema errorFn(Function<ZodIssue, String> fn) {
         if (rawNode() instanceof DateNode) {
-            return new DateSchema(minDate, maxDate, getMeta().withErrorOverride(ErrorOverride.ofFunction(fn)));
+            return new DateSchema(minDate, maxDate, coerce, getMeta().withErrorOverride(ErrorOverride.ofFunction(fn)));
         }
         return new DateSchema(rawNode(), getMeta().withErrorOverride(ErrorOverride.ofFunction(fn)));
     }
@@ -107,10 +114,12 @@ public final class DateSchema extends BaseSchema<Instant> {
     private static final class DateNode implements Node {
         private final Instant min;
         private final Instant max;
+        private final boolean coerce;
 
-        DateNode(Instant min, Instant max) {
+        DateNode(Instant min, Instant max, boolean coerce) {
             this.min = min;
             this.max = max;
+            this.coerce = coerce;
         }
 
         @Override
@@ -125,15 +134,9 @@ public final class DateSchema extends BaseSchema<Instant> {
             } else if (input instanceof Date d) {
                 instant = d.toInstant();
             } else if (input instanceof String s) {
-                try {
-                    instant = OffsetDateTime.parse(s).toInstant();
-                } catch (DateTimeParseException ignored) {
-                    try {
-                        instant = Instant.parse(s);
-                    } catch (DateTimeParseException ignored2) {
-                        // Fall through to issue
-                    }
-                }
+                instant = parseString(coerce ? s.trim() : s);
+            } else if (coerce && input instanceof Number n) {
+                instant = epochToInstant(n.longValue());
             }
             if (instant == null) {
                 ctx.addIssue(ZodIssue.builder(IssueCode.INVALID_TYPE)
@@ -142,6 +145,31 @@ public final class DateSchema extends BaseSchema<Instant> {
                 return ParseContext.FAILED;
             }
             return checkRange(ctx, instant, min, max);
+        }
+
+        private Instant parseString(String s) {
+            try {
+                return OffsetDateTime.parse(s).toInstant();
+            } catch (DateTimeParseException ignored) {
+                try {
+                    return Instant.parse(s);
+                } catch (DateTimeParseException ignored2) {
+                    if (coerce) {
+                        try {
+                            return Instant.ofEpochMilli(Long.parseLong(s));
+                        } catch (NumberFormatException ignored3) {
+                            // Fall through to issue
+                        }
+                    }
+                    return null;
+                }
+            }
+        }
+
+        private static Instant epochToInstant(long value) {
+            return Math.abs(value) < 100_000_000_000L
+                    ? Instant.ofEpochSecond(value)
+                    : Instant.ofEpochMilli(value);
         }
 
         @Override
