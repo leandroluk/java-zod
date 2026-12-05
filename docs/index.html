@@ -3,10 +3,10 @@
 
 <head>
   <meta charset="UTF-8">
-  <title>java-zod — Schema Validation & Serialization for Java 21</title>
+  <title>java-zod — Idiomatic Pure Zod v4 Port in Java 21</title>
   <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
   <meta name="description"
-    content="Zero-dependency, generics-based runtime schema validation and serialization library for Java 21 LTS, ported from Zod v4.">
+    content="Zero-dependency, annotation-free, zero-reflect-at-parse-time schema validation and serialization library for Java 21, faithfully ported from Zod v4.">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
   <link rel="icon" href="assets/zod-logo.svg">
 
@@ -18,6 +18,7 @@
 
   <style>
     :root {
+      /* Java Blue & Zod palette */
       --theme-color: #2563eb;
       --theme-color-hover: #1d4ed8;
       --theme-color-active: #1e40af;
@@ -34,61 +35,41 @@
     }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
-    .sidebar {
-      border-right: 1px solid #e2e8f0;
-    }
-
-    .sidebar .app-name {
-      padding: 0.75rem 1.25rem;
-      font-weight: 700;
-      font-size: 1.25rem;
-      color: #0f172a;
-    }
-
-    .sidebar-nav > ul > li > strong,
-    .sidebar-nav > ul > li > p > strong {
-      display: block;
-      margin-top: 1rem;
-      margin-bottom: 0.25rem;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #64748b;
-    }
-
-    .sidebar-nav li a {
-      font-weight: 500;
-      color: #475569;
-      transition: color 0.15s ease;
-    }
-
-    .sidebar-nav li a:hover {
-      color: var(--theme-color-hover);
-    }
-
-    .sidebar-nav li.active > a {
-      color: var(--theme-color);
-      font-weight: 600;
-      border-right: 2px solid var(--theme-color);
-    }
-
     .markdown-section pre {
-      border-radius: 10px;
+      border-radius: 12px;
       box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
       border: 1px solid #2d3748;
-      margin: 1.4em 0;
+      margin: 1.5em 0;
       background-color: #1e1e2e !important;
     }
 
     .markdown-section pre code {
       color: #f8f8f2 !important;
       font-family: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace !important;
-      font-size: 0.88em;
-      line-height: 1.55;
+    }
+
+    .sidebar {
+      border-right: 1px solid #e2e8f0;
+    }
+
+    .sidebar-nav li a {
+      font-weight: 500;
+      color: #475569;
+      transition: color 0.2s ease;
+    }
+
+    .sidebar-nav li a:hover {
+      color: var(--theme-color-hover);
+    }
+
+    .sidebar-nav li.active>a {
+      color: var(--theme-color);
+      font-weight: 600;
+      border-right: 2px solid var(--theme-color);
     }
 
     a {
@@ -97,6 +78,17 @@
 
     a:hover {
       color: var(--theme-color-hover);
+    }
+
+    .badge-pill {
+      display: inline-block;
+      padding: 0.25em 0.6em;
+      font-size: 80%;
+      font-weight: 600;
+      border-radius: 9999px;
+      background-color: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bae6fd;
     }
   </style>
 </head>
@@ -113,31 +105,27 @@
       search: {
         maxAge: 86400000,
         paths: 'auto',
-        placeholder: 'Search docs...',
-        noData: 'No results.',
+        placeholder: 'Search documentation...',
+        noData: 'No results found!',
         depth: 6
       },
       copyCode: {
         buttonText: 'Copy',
         errorText: 'Error',
         successText: 'Copied!'
-      },
-      pagination: {
-        previousText: 'Previous',
-        nextText: 'Next',
-        crossChapter: true
       }
-    };
+    }
   </script>
+  <!-- Docsify v4 -->
   <script src="https://cdn.jsdelivr.net/npm/docsify@4"></script>
+  <!-- Plugins -->
   <script src="https://cdn.jsdelivr.net/npm/docsify/lib/plugins/search.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code/dist/docsify-copy-code.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/docsify-pagination/dist/docsify-pagination.min.js"></script>
+  <!-- Syntax highlighting (Prism) -->
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-java.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-json.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-graphql.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-bash.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-xml-doc.min.js"></script>
 </body>
 
 </html>

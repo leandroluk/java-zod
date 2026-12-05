@@ -1,7 +1,8 @@
 - **Getting Started**
   - [Overview](README.md)
   - [Quickstart](guides/getting-started.md)
-  - [Architecture & Performance](README.md#zero-reflect-runtime)
+  - [Why java-zod?](README.md#why-java-zod)
+  - [Architecture Blueprint](README.md#pure-zod-v4-mapping)
 
 - **Guides**
   - [Primitives & Formats](guides/primitives-and-formats.md)
@@ -14,6 +15,10 @@
   - [JSON Schema & OpenAPI](guides/json-schema-and-openapi.md)
   - [GraphQL SDL](guides/graphql.md)
 
+- **Architecture**
+  - [Zero-Reflect Runtime & Performance](README.md#zero-reflect-runtime)
+  - [TypeScript vs Java Map](README.md#zod-v4-vs-java-zod)
+
 - **Examples**
-  - [API Payload Validation](examples/api-payload-validation.md)
+  - [Web API Payload](examples/api-payload-validation.md)
   - [Bidirectional Codec](examples/bidirectional-codec.md)
